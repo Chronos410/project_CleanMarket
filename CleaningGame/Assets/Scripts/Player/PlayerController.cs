@@ -63,6 +63,10 @@ namespace CleanMarket.Player
             }
             Instance = this;
 
+            // Set Player Layer to 8 and ignore physics collisions with Item Layer 9
+            gameObject.layer = 8;
+            Physics.IgnoreLayerCollision(8, 9, true);
+
             characterController = GetComponent<CharacterController>();
 
             if (cameraHolder == null)

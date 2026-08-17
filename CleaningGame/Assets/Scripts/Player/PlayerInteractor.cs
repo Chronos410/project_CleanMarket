@@ -69,6 +69,7 @@ namespace CleanMarket.Player
                         {
                             if (targetTier.TryPlaceItem(heldItem))
                             {
+                                StorageShelfTier.SetGlobalXRayHighlight(null, false);
                                 heldItem = null;
                                 ClearTarget();
                                 if (InGameHUD.Instance != null) InGameHUD.Instance.HidePrompt();
@@ -188,12 +189,16 @@ namespace CleanMarket.Player
             heldItem = item;
             heldItem.PickUp(holdPosition);
             ClearTarget();
+
+            // Trigger X-Ray Wall-Piercing Highlight on destination shelf tiers across supermarket
+            StorageShelfTier.SetGlobalXRayHighlight(heldItem.ItemKey, true);
         }
 
         private void DropItem(Vector3 throwVec)
         {
             if (heldItem != null)
             {
+                StorageShelfTier.SetGlobalXRayHighlight(null, false); // Turn off X-Ray highlight
                 heldItem.Drop(throwVec);
                 heldItem = null;
                 ClearTarget();

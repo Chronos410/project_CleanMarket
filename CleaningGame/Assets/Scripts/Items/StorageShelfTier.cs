@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,7 +8,7 @@ namespace CleanMarket.Items
     {
         [Header("Tier Settings")]
         [SerializeField] private string tierName = "선반 단 (Tier)";
-        [SerializeField] private string allowedItemKey = "Box"; // Specific required item key for this tier (e.g. Cola, Bottle, Milk, Apple, Bread)
+        [SerializeField] private string allowedItemKey = "Box"; // Specific required item key for this tier
         [SerializeField] private string allowedItemName = "종이 상자"; // Display name for prompt
         [SerializeField] private int totalSlots = 20; // 20 items capacity per tier
         [SerializeField] private float widthMeters = 5.0f; // 5 meters wide
@@ -25,6 +24,10 @@ namespace CleanMarket.Items
         private Material tierMaterial;
         private Color normalColor = Color.white;
         private ShelfProductIndicator indicator;
+
+        // X-Ray Wall-Piercing Highlight Object & Material
+        private GameObject xrayHighlightObj;
+        private static Material sharedXRayMaterial;
 
         public string TierName => tierName;
         public string AllowedItemKey => allowedItemKey;
@@ -42,14 +45,37 @@ namespace CleanMarket.Items
             }
 
             Generate20Slots();
-            SetupProductIndicator();
+        }
+
+        private void Update()
+        {
+            if (xrayHighlightObj != null && xrayHighlightObj.activeSelf)
+            {
+                // Smooth breathing pulse (Sine wave blinking between 15% and 85% opacity)
+                float pulse = (Mathf.Sin(Time.time * 4.5f) + 1.0f) * 0.5f;
+                float alpha = Mathf.Lerp(0.15f, 0.85f, pulse);
+
+                if (sharedXRayMaterial != null)
+                {
+                    Color pulseBlue = new Color(0.1f, 0.65f, 1.0f, alpha);
+                    sharedXRayMaterial.SetColor("_Color", pulseBlue);
+                    sharedXRayMaterial.SetColor("_BaseColor", pulseBlue);
+                    sharedXRayMaterial.color = pulseBlue;
+                }
+            }
         }
 
         public bool IsItemAllowed(CleanableItem item)
         {
             if (item == null) return false;
-            return string.Equals(item.ItemKey, allowedItemKey, System.StringComparison.OrdinalIgnoreCase)
-                || string.Equals(item.ItemCategory, allowedItemKey, System.StringComparison.OrdinalIgnoreCase);
+            return IsItemKeyAllowed(item.ItemKey);
+        }
+
+        public bool IsItemKeyAllowed(string itemKey)
+        {
+            if (string.IsNullOrEmpty(itemKey)) return false;
+            return string.Equals(allowedItemKey, itemKey, System.StringComparison.OrdinalIgnoreCase)
+                || string.Equals(allowedItemName, itemKey, System.StringComparison.OrdinalIgnoreCase);
         }
 
         public bool HasAvailableSlot()
@@ -76,6 +102,11 @@ namespace CleanMarket.Items
             int slotIdx = GetNextAvailableSlotIndex();
             if (slotIdx == -1) return false;
 
+            if (slotTransforms == null || slotTransforms.Count == 0)
+            {
+                Generate20Slots();
+            }
+
             Transform targetSlot = slotTransforms[slotIdx];
             occupiedSlots[slotIdx] = item;
 
@@ -89,6 +120,85 @@ namespace CleanMarket.Items
             if (tierMaterial != null)
             {
                 tierMaterial.color = isHighlighted ? (isValidCategory ? highlightValidColor : highlightInvalidColor) : normalColor;
+            }
+        }
+
+        public void SetXRayHighlight(bool active)
+        {
+            if (xrayHighlightObj == null)
+            {
+                CreateXRayHighlightObj();
+            }
+
+            if (xrayHighlightObj != null)
+            {
+                xrayHighlightObj.SetActive(active);
+            }
+        }
+
+        private void CreateXRayHighlightObj()
+        {
+            if (xrayHighlightObj != null) return;
+
+            xrayHighlightObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            xrayHighlightObj.name = "XRayWallPiercingHighlight";
+            xrayHighlightObj.layer = 2; // Set to Ignore Raycast layer so it never blocks raycasts!
+            
+            // Parent to unscaled shelf root (MarketShelf_X) so localScale is not squished by tier board's scale
+            Transform shelfRoot = transform.parent != null ? transform.parent : transform;
+            xrayHighlightObj.transform.SetParent(shelfRoot, false);
+            xrayHighlightObj.transform.position = transform.position + new Vector3(0f, 0.12f, 0f);
+            xrayHighlightObj.transform.rotation = transform.rotation;
+            xrayHighlightObj.transform.localScale = new Vector3(widthMeters + 0.1f, 0.22f, 0.75f); // Sleek compact 22cm height!
+
+            Collider col = xrayHighlightObj.GetComponent<Collider>();
+            if (col != null)
+            {
+                if (Application.isPlaying) Destroy(col);
+                else DestroyImmediate(col);
+            }
+
+            if (sharedXRayMaterial == null)
+            {
+                Shader guiShader = Shader.Find("GUI/Text Shader");
+                if (guiShader == null) guiShader = Shader.Find("Sprites/Default");
+                if (guiShader == null) guiShader = Shader.Find("Universal Render Pipeline/Unlit");
+
+                sharedXRayMaterial = new Material(guiShader);
+                // Render Queue = Overlay (5000) for 100% reliable wall piercing!
+                sharedXRayMaterial.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Overlay + 1000;
+                sharedXRayMaterial.SetInt("_ZTest", (int)UnityEngine.Rendering.CompareFunction.Always);
+                sharedXRayMaterial.SetInt("_ZWrite", 0);
+                
+                Color softTranslucentBlue = new Color(0.1f, 0.65f, 1.0f, 0.5f);
+                sharedXRayMaterial.SetColor("_Color", softTranslucentBlue);
+                sharedXRayMaterial.SetColor("_BaseColor", softTranslucentBlue);
+                sharedXRayMaterial.color = softTranslucentBlue;
+            }
+
+            MeshRenderer rend = xrayHighlightObj.GetComponent<MeshRenderer>();
+            if (rend != null)
+            {
+                rend.sharedMaterial = sharedXRayMaterial;
+            }
+
+            xrayHighlightObj.SetActive(false);
+        }
+
+        public static void SetGlobalXRayHighlight(string itemKey, bool active)
+        {
+            StorageShelfTier[] allTiers = Object.FindObjectsByType<StorageShelfTier>(FindObjectsSortMode.None);
+            foreach (var tier in allTiers)
+            {
+                if (tier == null) continue;
+                if (active && !string.IsNullOrEmpty(itemKey) && tier.IsItemKeyAllowed(itemKey) && tier.HasAvailableSlot())
+                {
+                    tier.SetXRayHighlight(true);
+                }
+                else
+                {
+                    tier.SetXRayHighlight(false);
+                }
             }
         }
 

@@ -67,13 +67,21 @@ namespace CleanMarket.EditorTools
             foreach (var itemDef in itemsToBuild)
             {
                 GameObject sourceModel = AssetDatabase.LoadAssetAtPath<GameObject>(itemDef.sourcePath);
-                if (sourceModel == null)
+                GameObject itemInstance = null;
+                if (sourceModel != null)
+                {
+                    itemInstance = Object.Instantiate(sourceModel);
+                }
+                else if (itemDef.key == "Box")
+                {
+                    itemInstance = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    itemInstance.transform.localScale = new Vector3(0.5f, 0.4f, 0.5f);
+                }
+                else
                 {
                     Debug.LogWarning($"Source model not found at path: {itemDef.sourcePath}");
                     continue;
                 }
-
-                GameObject itemInstance = Object.Instantiate(sourceModel);
                 itemInstance.name = itemDef.key;
 
                 // 1. Remove all old broken/non-convex MeshColliders
