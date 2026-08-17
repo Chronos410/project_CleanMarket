@@ -18,6 +18,14 @@ namespace CleanMarket.Player
         [SerializeField] private float coyoteTime = 0.15f;
         [SerializeField] private float jumpBufferTime = 0.15f;
 
+        [Header("Crouch Settings")]
+        [SerializeField] private float crouchSpeedMultiplier = 0.5f;
+        [SerializeField] private float standingHeight = 1.8f;
+        [SerializeField] private float crouchingHeight = 0.9f;
+        [SerializeField] private float standingCameraY = 1.6f;
+        [SerializeField] private float crouchingCameraY = 0.8f;
+        [SerializeField] private float crouchTransitionSpeed = 12.0f;
+
         [Header("Look Settings")]
         [SerializeField] private Transform cameraHolder;
         [SerializeField] private float mouseSensitivity = 2.0f;
@@ -31,6 +39,7 @@ namespace CleanMarket.Player
         private Vector3 velocity;
         private float xRotation = 0f;
         private bool isGrounded;
+        private bool isCrouching = false;
         private bool isInputLocked = false;
 
         // QoL Timers
@@ -152,12 +161,28 @@ namespace CleanMarket.Player
                 jumpBufferCounter -= Time.deltaTime;
             }
 
-            // Movement Inputs
+            // Crouch input & Height / Camera Transition
+            isCrouching = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+
+            float targetHeight = isCrouching ? crouchingHeight : standingHeight;
+            float targetCamY = isCrouching ? crouchingCameraY : standingCameraY;
+
+            characterController.height = Mathf.Lerp(characterController.height, targetHeight, Time.deltaTime * crouchTransitionSpeed);
+            characterController.center = new Vector3(0f, characterController.height * 0.5f, 0f);
+
+            if (cameraHolder != null)
+            {
+                Vector3 camLocalPos = cameraHolder.localPosition;
+                camLocalPos.y = Mathf.Lerp(camLocalPos.y, targetCamY, Time.deltaTime * crouchTransitionSpeed);
+                cameraHolder.localPosition = camLocalPos;
+            }
+
+            // Movement Inputs & Speed
             float horizontal = Input.GetAxisRaw("Horizontal");
             float vertical = Input.GetAxisRaw("Vertical");
 
             Vector3 moveInput = (transform.right * horizontal + transform.forward * vertical).normalized;
-            float currentSpeed = moveSpeed * (Input.GetKey(KeyCode.LeftShift) ? sprintMultiplier : 1.0f);
+            float currentSpeed = isCrouching ? (moveSpeed * crouchSpeedMultiplier) : (Input.GetKey(KeyCode.LeftShift) ? (moveSpeed * sprintMultiplier) : moveSpeed);
 
             // Move with ground crispness / air control
             float speedFactor = isGrounded ? 1.0f : airControlMultiplier;

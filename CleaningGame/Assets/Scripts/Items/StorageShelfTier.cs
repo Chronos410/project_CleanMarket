@@ -9,7 +9,8 @@ namespace CleanMarket.Items
     {
         [Header("Tier Settings")]
         [SerializeField] private string tierName = "선반 단 (Tier)";
-        [SerializeField] private string allowedCategory = "Box"; // Allowed item category for this tier
+        [SerializeField] private string allowedItemKey = "Box"; // Specific required item key for this tier (e.g. Cola, Bottle, Milk, Apple, Bread)
+        [SerializeField] private string allowedItemName = "종이 상자"; // Display name for prompt
         [SerializeField] private int totalSlots = 20; // 20 items capacity per tier
         [SerializeField] private float widthMeters = 5.0f; // 5 meters wide
 
@@ -23,9 +24,11 @@ namespace CleanMarket.Items
         private MeshRenderer meshRenderer;
         private Material tierMaterial;
         private Color normalColor = Color.white;
+        private ShelfProductIndicator indicator;
 
         public string TierName => tierName;
-        public string AllowedCategory => allowedCategory;
+        public string AllowedItemKey => allowedItemKey;
+        public string AllowedItemName => string.IsNullOrEmpty(allowedItemName) ? allowedItemKey : allowedItemName;
         public int TotalSlots => totalSlots;
         public int OccupiedCount => occupiedSlots.Count;
 
@@ -39,12 +42,14 @@ namespace CleanMarket.Items
             }
 
             Generate20Slots();
+            SetupProductIndicator();
         }
 
         public bool IsItemAllowed(CleanableItem item)
         {
             if (item == null) return false;
-            return string.Equals(item.ItemCategory, allowedCategory, System.StringComparison.OrdinalIgnoreCase);
+            return string.Equals(item.ItemKey, allowedItemKey, System.StringComparison.OrdinalIgnoreCase)
+                || string.Equals(item.ItemCategory, allowedItemKey, System.StringComparison.OrdinalIgnoreCase);
         }
 
         public bool HasAvailableSlot()
@@ -87,6 +92,24 @@ namespace CleanMarket.Items
             }
         }
 
+        public void SetupProductIndicator(GameObject samplePrefab = null)
+        {
+            if (indicator == null)
+            {
+                indicator = GetComponentInChildren<ShelfProductIndicator>();
+                if (indicator == null)
+                {
+                    GameObject indObj = new GameObject("ShelfProductIndicator");
+                    Transform parentHolder = transform.parent != null ? transform.parent : transform;
+                    indObj.transform.SetParent(parentHolder, true);
+                    indObj.transform.position = transform.position;
+                    indicator = indObj.AddComponent<ShelfProductIndicator>();
+                }
+            }
+
+            indicator.SetupIndicator(allowedItemKey, AllowedItemName, transform.position, samplePrefab);
+        }
+
         private void Generate20Slots()
         {
             slotTransforms.Clear();
@@ -96,18 +119,16 @@ namespace CleanMarket.Items
             if (oldGroup != null) DestroyImmediate(oldGroup.gameObject);
 
             GameObject slotGroup = new GameObject("SlotsGroup");
-            // Parent to top-level shelf root if possible to avoid non-uniform parent scale
             Transform parentHolder = transform.parent != null ? transform.parent : transform;
             slotGroup.transform.SetParent(parentHolder, true);
 
-            // Generate 20 slots inside the 5.0m width & 0.7m depth bounds
+            // Generate 20 slots inside 5.0m width & 0.7m depth
             int cols = 10;
             int rows = 2;
             float startX = -(widthMeters * 0.5f) + 0.3f;
             float spacingX = (widthMeters - 0.6f) / (cols - 1);
             float[] zRows = new float[] { -0.16f, 0.16f };
 
-            // Base height right on top of board surface
             Vector3 boardPos = transform.position;
             float boardTopY = boardPos.y + 0.14f;
 

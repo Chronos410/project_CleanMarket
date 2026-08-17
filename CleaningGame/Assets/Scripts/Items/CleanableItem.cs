@@ -7,6 +7,7 @@ namespace CleanMarket.Items
     {
         [Header("Item Info")]
         [SerializeField] private string itemName = "종이 상자 (Box)";
+        [SerializeField] private string itemKey = "Box"; // Specific item key identifier (e.g. Cola, Bottle, Milk, Apple)
         [SerializeField] private string itemCategory = "Box"; // Allowed shelf matching category
 
         [Header("Visual Feedback")]
@@ -23,6 +24,7 @@ namespace CleanMarket.Items
         private Vector3 initialScale;
 
         public string ItemName => itemName;
+        public string ItemKey => string.IsNullOrEmpty(itemKey) ? itemCategory : itemKey;
         public string ItemCategory => itemCategory;
         public bool IsHeld => isHeld;
         public bool IsPlacedOnShelf => isPlacedOnShelf;
@@ -30,6 +32,11 @@ namespace CleanMarket.Items
         private void Awake()
         {
             rb = GetComponent<Rigidbody>();
+            if (rb != null)
+            {
+                rb.interpolation = RigidbodyInterpolation.Interpolate;
+                rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+            }
             col = GetComponent<Collider>();
             meshRenderer = GetComponent<MeshRenderer>();
 
@@ -38,6 +45,11 @@ namespace CleanMarket.Items
             if (meshRenderer != null)
             {
                 itemMaterial = meshRenderer.material;
+                if (itemMaterial.shader == null || itemMaterial.shader.name == "Hidden/InternalErrorShader" || itemMaterial.shader.name == "Standard")
+                {
+                    Shader urpShader = Shader.Find("Universal Render Pipeline/Lit");
+                    if (urpShader != null) itemMaterial.shader = urpShader;
+                }
                 itemMaterial.color = normalColor;
             }
         }

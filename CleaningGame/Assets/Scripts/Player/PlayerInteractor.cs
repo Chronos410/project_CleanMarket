@@ -62,7 +62,7 @@ namespace CleanMarket.Player
                     {
                         if (InGameHUD.Instance != null)
                         {
-                            InGameHUD.Instance.SetPrompt($"[마우스 좌클릭] {targetTier.TierName}에 진열하기 ({targetTier.OccupiedCount}/{targetTier.TotalSlots})  /  [E] 내려놓기\n({heldItem.ItemName})", true);
+                            InGameHUD.Instance.SetPrompt($"[마우스 좌클릭] {targetTier.AllowedItemName} 진열대에 배치 ({targetTier.OccupiedCount}/{targetTier.TotalSlots})  /  [E] 내려놓기\n({heldItem.ItemName})", true);
                         }
 
                         if (Input.GetMouseButtonDown(0))
@@ -81,10 +81,10 @@ namespace CleanMarket.Player
                     }
                     else
                     {
-                        // Mismatched item category for this tier
+                        // Mismatched item for this tier
                         if (InGameHUD.Instance != null)
                         {
-                            InGameHUD.Instance.SetPrompt($"⚠️ {targetTier.TierName} : [{targetTier.AllowedCategory}] 전용입니다! (진열 불가)", false);
+                            InGameHUD.Instance.SetPrompt($"⚠️ [{targetTier.AllowedItemName}] 전용 진열대입니다! (진열 불가)", false);
                         }
 
                         if (Input.GetKeyDown(KeyCode.E))
