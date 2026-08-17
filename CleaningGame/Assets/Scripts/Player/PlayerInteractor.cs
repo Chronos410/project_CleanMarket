@@ -7,14 +7,14 @@ namespace CleanMarket.Player
     public class PlayerInteractor : MonoBehaviour
     {
         [Header("Raycast Interaction Settings")]
-        [SerializeField] private float interactDistance = 3.0f;
+        [SerializeField] private float interactDistance = 4.0f;
         [SerializeField] private LayerMask interactLayer = ~0; // All layers by default
         [SerializeField] private Transform holdPosition;
         [SerializeField] private float throwForce = 5.0f;
 
         private Camera mainCamera;
         private CleanableItem targetItem;
-        private StorageShelf targetShelf;
+        private StorageShelfTier targetTier;
         private CleanableItem heldItem;
 
         private void Awake()
@@ -52,22 +52,22 @@ namespace CleanMarket.Player
             }
             else
             {
-                CheckForShelfPlacement();
+                CheckForTierPlacement();
 
-                if (targetShelf != null)
+                if (targetTier != null)
                 {
-                    bool isValidCategory = targetShelf.IsItemAllowed(heldItem);
+                    bool isValidCategory = targetTier.IsItemAllowed(heldItem);
 
                     if (isValidCategory)
                     {
                         if (InGameHUD.Instance != null)
                         {
-                            InGameHUD.Instance.SetPrompt($"[마우스 좌클릭] 선반에 진열하기  /  [E] 내려놓기\n({heldItem.ItemName})", true);
+                            InGameHUD.Instance.SetPrompt($"[마우스 좌클릭] {targetTier.TierName}에 진열하기 ({targetTier.OccupiedCount}/{targetTier.TotalSlots})  /  [E] 내려놓기\n({heldItem.ItemName})", true);
                         }
 
                         if (Input.GetMouseButtonDown(0))
                         {
-                            if (targetShelf.TryPlaceItem(heldItem))
+                            if (targetTier.TryPlaceItem(heldItem))
                             {
                                 heldItem = null;
                                 ClearTarget();
@@ -81,10 +81,10 @@ namespace CleanMarket.Player
                     }
                     else
                     {
-                        // Mismatched item category
+                        // Mismatched item category for this tier
                         if (InGameHUD.Instance != null)
                         {
-                            InGameHUD.Instance.SetPrompt($"⚠️ [{targetShelf.AllowedCategory}] 전용 선반입니다! (진열 불가)", false);
+                            InGameHUD.Instance.SetPrompt($"⚠️ {targetTier.TierName} : [{targetTier.AllowedCategory}] 전용입니다! (진열 불가)", false);
                         }
 
                         if (Input.GetKeyDown(KeyCode.E))
@@ -144,20 +144,20 @@ namespace CleanMarket.Player
             }
         }
 
-        private void CheckForShelfPlacement()
+        private void CheckForTierPlacement()
         {
             Ray ray = new Ray(mainCamera.transform.position, mainCamera.transform.forward);
             if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, interactLayer))
             {
-                StorageShelf shelf = hit.collider.GetComponentInParent<StorageShelf>();
-                if (shelf != null && shelf.HasAvailableSlot())
+                StorageShelfTier tier = hit.collider.GetComponentInParent<StorageShelfTier>();
+                if (tier != null && tier.HasAvailableSlot())
                 {
-                    bool isValid = shelf.IsItemAllowed(heldItem);
-                    if (targetShelf != shelf)
+                    bool isValid = tier.IsItemAllowed(heldItem);
+                    if (targetTier != tier)
                     {
                         ClearTarget();
-                        targetShelf = shelf;
-                        targetShelf.SetHighlight(true, isValid);
+                        targetTier = tier;
+                        targetTier.SetHighlight(true, isValid);
                     }
                     return;
                 }
@@ -174,10 +174,10 @@ namespace CleanMarket.Player
                 targetItem = null;
             }
 
-            if (targetShelf != null)
+            if (targetTier != null)
             {
-                targetShelf.SetHighlight(false);
-                targetShelf = null;
+                targetTier.SetHighlight(false);
+                targetTier = null;
             }
         }
 

@@ -20,6 +20,7 @@ namespace CleanMarket.Items
         private bool isHeld = false;
         private bool isPlacedOnShelf = false;
         private Transform holdTarget;
+        private Vector3 initialScale;
 
         public string ItemName => itemName;
         public string ItemCategory => itemCategory;
@@ -31,6 +32,8 @@ namespace CleanMarket.Items
             rb = GetComponent<Rigidbody>();
             col = GetComponent<Collider>();
             meshRenderer = GetComponent<MeshRenderer>();
+
+            initialScale = transform.localScale;
 
             if (meshRenderer != null)
             {
@@ -89,7 +92,10 @@ namespace CleanMarket.Items
             col.enabled = true;
             SetHighlight(false);
 
-            transform.SetParent(slotTransform);
+            // Set parent preserving world scale & reset to exact initial scale
+            transform.SetParent(slotTransform, true);
+            transform.localScale = initialScale;
+
             StartCoroutine(AnimatePlacement(slotTransform));
         }
 
@@ -109,11 +115,13 @@ namespace CleanMarket.Items
                 float t = elapsed / duration;
                 transform.position = Vector3.Lerp(startPos, targetPos, t);
                 transform.rotation = Quaternion.Slerp(startRot, targetRot, t);
+                transform.localScale = initialScale; // Guarantee scale remains untouched
                 yield return null;
             }
 
             transform.position = targetPos;
             transform.rotation = targetRot;
+            transform.localScale = initialScale;
         }
     }
 }
