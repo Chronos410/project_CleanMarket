@@ -12,13 +12,18 @@ namespace CleanMarket.Player
         [SerializeField] private float sprintMultiplier = 1.5f;
         [SerializeField] private float jumpHeight = 1.2f;
         [SerializeField] private float gravity = -19.62f;
+        [SerializeField] private float airControlMultiplier = 0.85f;
+
+        [Header("Jump QoL Settings")]
+        [SerializeField] private float coyoteTime = 0.15f;
+        [SerializeField] private float jumpBufferTime = 0.15f;
 
         [Header("Look Settings")]
         [SerializeField] private Transform cameraHolder;
         [SerializeField] private float mouseSensitivity = 2.0f;
         [SerializeField] private float minPitch = -85.0f;
         [SerializeField] private float maxPitch = 85.0f;
-        [SerializeField] private bool smoothLook = false; // Disabled by default for instant crisp look
+        [SerializeField] private bool smoothLook = false;
         [SerializeField] private float lookSmoothing = 30.0f;
 
         // Internal State
@@ -27,6 +32,10 @@ namespace CleanMarket.Player
         private float xRotation = 0f;
         private bool isGrounded;
         private bool isInputLocked = false;
+
+        // QoL Timers
+        private float coyoteTimeCounter;
+        private float jumpBufferCounter;
 
         public float MouseSensitivity
         {
@@ -93,13 +102,12 @@ namespace CleanMarket.Player
 
         private void HandleMouseLook()
         {
-            // Raw mouse input for instant 1:1 response without latency or floatiness
+            // Direct 1:1 instant mouse look
             float mouseX = Input.GetAxisRaw("Mouse X") * mouseSensitivity;
             float mouseY = Input.GetAxisRaw("Mouse Y") * mouseSensitivity;
 
             if (smoothLook)
             {
-                // Optional smooth look mode
                 xRotation -= mouseY;
                 xRotation = Mathf.Clamp(xRotation, minPitch, maxPitch);
                 Quaternion targetCamRot = Quaternion.Euler(xRotation, 0f, 0f);
@@ -108,7 +116,6 @@ namespace CleanMarket.Player
             }
             else
             {
-                // Direct instant mouse look
                 xRotation -= mouseY;
                 xRotation = Mathf.Clamp(xRotation, minPitch, maxPitch);
 
@@ -120,26 +127,54 @@ namespace CleanMarket.Player
         private void HandleMovement()
         {
             isGrounded = characterController.isGrounded;
-            if (isGrounded && velocity.y < 0)
+
+            // 1. Coyote Time logic
+            if (isGrounded)
             {
-                velocity.y = -2f; // Downward force to keep grounded cleanly
+                coyoteTimeCounter = coyoteTime;
+                if (velocity.y < 0)
+                {
+                    velocity.y = -2f; // Downward force to stay grounded
+                }
+            }
+            else
+            {
+                coyoteTimeCounter -= Time.deltaTime;
             }
 
-            // GetAxisRaw guarantees immediate acceleration and immediate stop when keys are released
+            // 2. Jump Buffer logic
+            if (Input.GetButtonDown("Jump"))
+            {
+                jumpBufferCounter = jumpBufferTime;
+            }
+            else
+            {
+                jumpBufferCounter -= Time.deltaTime;
+            }
+
+            // Movement Inputs
             float horizontal = Input.GetAxisRaw("Horizontal");
             float vertical = Input.GetAxisRaw("Vertical");
 
-            Vector3 move = (transform.right * horizontal + transform.forward * vertical).normalized;
-
+            Vector3 moveInput = (transform.right * horizontal + transform.forward * vertical).normalized;
             float currentSpeed = moveSpeed * (Input.GetKey(KeyCode.LeftShift) ? sprintMultiplier : 1.0f);
-            
-            // Move horizontally
-            characterController.Move(move * currentSpeed * Time.deltaTime);
 
-            // Jumping
-            if (Input.GetButtonDown("Jump") && isGrounded)
+            // Move with ground crispness / air control
+            float speedFactor = isGrounded ? 1.0f : airControlMultiplier;
+            characterController.Move(moveInput * (currentSpeed * speedFactor) * Time.deltaTime);
+
+            // 3. Trigger Jump via Coyote Time & Jump Buffer
+            if (jumpBufferCounter > 0f && coyoteTimeCounter > 0f)
             {
                 velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                jumpBufferCounter = 0f; // Consume buffer
+                coyoteTimeCounter = 0f;  // Consume coyote time
+            }
+
+            // 4. Variable Jump Height (Short Hop)
+            if (Input.GetButtonUp("Jump") && velocity.y > 0f)
+            {
+                velocity.y *= 0.5f;
             }
 
             // Gravity
@@ -150,7 +185,6 @@ namespace CleanMarket.Player
         public void SetInputLock(bool isLocked)
         {
             isInputLocked = isLocked;
-            velocity = Vector3.zero; // Reset horizontal & vertical velocity instantly on lock change
 
             if (isLocked)
             {
