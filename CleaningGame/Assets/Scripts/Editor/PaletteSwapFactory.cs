@@ -163,24 +163,7 @@ namespace CleanMarket.EditorTools
                 new ProductVariant("Tomato", "Tomato_Yellow", "방울 토마토", "Fruit", new Color(1.0f, 0.85f, 0.0f)),   // PURE CHERRY YELLOW
 
                 new ProductVariant("Pear", "Pear_Green", "서양배", "Fruit", new Color(0.45f, 0.95f, 0.05f)),           // PURE NEON PEAR GREEN
-                new ProductVariant("Pear", "Pear_Gold", "신고배", "Fruit", new Color(1.0f, 0.75f, 0.1f)),             // PURE GOLDEN PEAR
-
-                // 86-100: Boxes & Logistics (15) - DRAMATIC PURE HIGH CONTRAST
-                new ProductVariant("Box", "Box_Brown", "일반 택배 상자", "Box", new Color(0.75f, 0.48f, 0.25f)),
-                new ProductVariant("Box", "Box_Fragile", "취급주의 흰상자", "Box", new Color(0.98f, 0.98f, 1.0f)),
-                new ProductVariant("Box", "Box_Heavy", "대형 블랙 상자", "Box", new Color(0.12f, 0.12f, 0.15f)),
-                new ProductVariant("Box", "Box_Red", "과일 포장 상자", "Box", new Color(0.95f, 0.08f, 0.08f)),
-                new ProductVariant("Box", "Box_Blue", "전자제품 상자", "Box", new Color(0.08f, 0.4f, 0.95f)),
-                new ProductVariant("Box", "Box_Green", "유기농 신선 상자", "Box", new Color(0.05f, 0.85f, 0.3f)),
-                new ProductVariant("Box", "Box_Yellow", "선물용 옐로우 상자", "Box", new Color(1.0f, 0.9f, 0.0f)),
-                new ProductVariant("Box", "Box_Purple", "프리미엄 퍼플 상자", "Box", new Color(0.55f, 0.08f, 0.85f)),
-                new ProductVariant("Box", "Box_Orange", "물류 이동 상자", "Box", new Color(1.0f, 0.45f, 0.0f)),
-                new ProductVariant("Box", "Box_Cyan", "냉동 보관 상자", "Box", new Color(0.0f, 0.95f, 0.95f)),
-                new ProductVariant("Box", "Box_Gold", "VIP 골드 상자", "Box", new Color(1.0f, 0.82f, 0.0f)),
-                new ProductVariant("Box", "Box_Silver", "실버 스페셜 상자", "Box", new Color(0.85f, 0.9f, 0.95f)),
-                new ProductVariant("Box", "Box_Eco", "친환경 에코 상자", "Box", new Color(0.45f, 0.65f, 0.25f)),
-                new ProductVariant("Box", "Box_Pink", "디저트 분홍 상자", "Box", new Color(1.0f, 0.3f, 0.65f)),
-                new ProductVariant("Box", "Box_CleanMarket", "슈퍼마켓 시그니처 상자", "Box", new Color(0.05f, 0.95f, 0.75f))
+                new ProductVariant("Pear", "Pear_Gold", "신고배", "Fruit", new Color(1.0f, 0.75f, 0.1f))             // PURE GOLDEN PEAR
             };
 
             int count = 0;

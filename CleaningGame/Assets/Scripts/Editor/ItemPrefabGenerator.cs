@@ -57,10 +57,7 @@ namespace CleanMarket.EditorTools
                 ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Carrot.prefab", "Carrot", "당근 (Carrot)", "Fruit", new Color(0.98f, 0.5f, 0.1f)),
                 ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Potato.prefab", "Potato", "감자 (Potato)", "Fruit", new Color(0.75f, 0.6f, 0.4f)),
                 ("Assets/LowPolyFoodPackFREE/Prefab/SM_Tomato_1.1.prefab", "Tomato", "토마토 (Tomato)", "Fruit", new Color(0.9f, 0.2f, 0.15f)),
-                ("Assets/LowPolyFoodPackFREE/Prefab/SM_Pear_1.1.prefab", "Pear", "서양배 (Pear)", "Fruit", new Color(0.7f, 0.85f, 0.3f)),
-
-                // Box
-                ("Assets/Prefabs/CleanableItems/Box.prefab", "Box", "종이 상자 (Box)", "Box", new Color(0.82f, 0.64f, 0.46f))
+                ("Assets/LowPolyFoodPackFREE/Prefab/SM_Pear_1.1.prefab", "Pear", "서양배 (Pear)", "Fruit", new Color(0.7f, 0.85f, 0.3f))
             };
 
             int count = 0;
