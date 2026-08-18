@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -18,6 +19,13 @@ namespace CleanMarket.UI
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button quitButton;
 
+        [Header("Localized Text References")]
+        [SerializeField] private TextMeshProUGUI titleTextComp;
+        [SerializeField] private TextMeshProUGUI subTitleTextComp;
+        [SerializeField] private TextMeshProUGUI startBtnTextComp;
+        [SerializeField] private TextMeshProUGUI settingsBtnTextComp;
+        [SerializeField] private TextMeshProUGUI quitBtnTextComp;
+
         private void Awake()
         {
             if (Instance != null && Instance != this)
@@ -27,6 +35,8 @@ namespace CleanMarket.UI
             }
             Instance = this;
 
+            LocalizationManager.EnsureInstanceExists();
+
             // Ensure cursor is free in Title Screen
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
@@ -34,10 +44,30 @@ namespace CleanMarket.UI
             EnsureCanvasAndUI();
         }
 
+        private void OnEnable()
+        {
+            LocalizationManager.OnLanguageChanged += RefreshLocalizedTexts;
+        }
+
+        private void OnDisable()
+        {
+            LocalizationManager.OnLanguageChanged -= RefreshLocalizedTexts;
+        }
+
         private void Start()
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            RefreshLocalizedTexts();
+        }
+
+        private void RefreshLocalizedTexts()
+        {
+            if (titleTextComp != null) titleTextComp.text = LocalizationManager.GetText("title_main");
+            if (subTitleTextComp != null) subTitleTextComp.text = LocalizationManager.GetText("title_sub");
+            if (startBtnTextComp != null) startBtnTextComp.text = LocalizationManager.GetText("btn_start");
+            if (settingsBtnTextComp != null) settingsBtnTextComp.text = LocalizationManager.GetText("btn_settings");
+            if (quitBtnTextComp != null) quitBtnTextComp.text = LocalizationManager.GetText("btn_quit");
         }
 
         public void StartCleaning()
@@ -92,7 +122,7 @@ namespace CleanMarket.UI
             }
 
             // Check event system
-            if (Object.FindObjectOfType<UnityEngine.EventSystems.EventSystem>() == null)
+            if (Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
             {
                 GameObject esObj = new GameObject("EventSystem");
                 esObj.AddComponent<UnityEngine.EventSystems.EventSystem>();
@@ -135,21 +165,22 @@ namespace CleanMarket.UI
                 shadow.effectColor = new Color(0.6f, 0.55f, 0.65f, 0.25f);
                 shadow.effectDistance = new Vector2(0, -12);
 
-                // Title Text (Legacy UI Text)
+                // Title Text (TextMeshPro)
                 GameObject titleTextObj = new GameObject("TitleText");
                 titleTextObj.transform.SetParent(container.transform, false);
                 RectTransform titleRect = titleTextObj.AddComponent<RectTransform>();
                 titleRect.anchorMin = new Vector2(0.5f, 0.82f);
                 titleRect.anchorMax = new Vector2(0.5f, 0.82f);
                 titleRect.sizeDelta = new Vector2(600, 120);
+                titleRect.localScale = Vector3.one;
 
-                Text titleTxt = titleTextObj.AddComponent<Text>();
-                titleTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                titleTxt.text = "🧹 슈퍼마켓 청소부";
-                titleTxt.fontSize = 46;
-                titleTxt.fontStyle = FontStyle.Bold;
-                titleTxt.alignment = TextAnchor.MiddleCenter;
-                titleTxt.color = new Color(0.25f, 0.22f, 0.32f);
+                titleTextComp = titleTextObj.AddComponent<TextMeshProUGUI>();
+                titleTextComp.ApplyNotoSansFont();
+                titleTextComp.text = LocalizationManager.GetText("title_main");
+                titleTextComp.fontSize = 46;
+                titleTextComp.fontStyle = FontStyles.Normal;
+                titleTextComp.alignment = TextAlignmentOptions.Center;
+                titleTextComp.color = new Color(0.25f, 0.22f, 0.32f);
 
                 // Subtitle Text
                 GameObject subTextObj = new GameObject("SubTitleText");
@@ -158,22 +189,23 @@ namespace CleanMarket.UI
                 subRect.anchorMin = new Vector2(0.5f, 0.72f);
                 subRect.anchorMax = new Vector2(0.5f, 0.72f);
                 subRect.sizeDelta = new Vector2(600, 50);
+                subRect.localScale = Vector3.one;
 
-                Text subTxt = subTextObj.AddComponent<Text>();
-                subTxt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                subTxt.text = "CleanMarket Simulator v1.0";
-                subTxt.fontSize = 22;
-                subTxt.alignment = TextAnchor.MiddleCenter;
-                subTxt.color = new Color(0.6f, 0.55f, 0.68f);
+                subTitleTextComp = subTextObj.AddComponent<TextMeshProUGUI>();
+                subTitleTextComp.ApplyNotoSansFont();
+                subTitleTextComp.text = LocalizationManager.GetText("title_sub");
+                subTitleTextComp.fontSize = 22;
+                subTitleTextComp.alignment = TextAlignmentOptions.Center;
+                subTitleTextComp.color = new Color(0.6f, 0.55f, 0.68f);
 
                 // Create Buttons
-                startButton = CreateSquishyButton(container.transform, "StartButton", "🧹 청소시작!", new Vector2(0, 70), new Color(0.45f, 0.85f, 0.72f), StartCleaning);
-                settingsButton = CreateSquishyButton(container.transform, "SettingsButton", "⚙️ 환경설정", new Vector2(0, -35), new Color(0.65f, 0.78f, 0.95f), OpenSettings);
-                quitButton = CreateSquishyButton(container.transform, "QuitButton", "🚪 게임 종료", new Vector2(0, -140), new Color(0.98f, 0.65f, 0.65f), QuitGame);
+                startButton = CreateSquishyButton(container.transform, "StartButton", LocalizationManager.GetText("btn_start"), new Vector2(0, 70), new Color(0.45f, 0.85f, 0.72f), StartCleaning, out startBtnTextComp);
+                settingsButton = CreateSquishyButton(container.transform, "SettingsButton", LocalizationManager.GetText("btn_settings"), new Vector2(0, -35), new Color(0.65f, 0.78f, 0.95f), OpenSettings, out settingsBtnTextComp);
+                quitButton = CreateSquishyButton(container.transform, "QuitButton", LocalizationManager.GetText("btn_quit"), new Vector2(0, -140), new Color(0.98f, 0.65f, 0.65f), QuitGame, out quitBtnTextComp);
             }
         }
 
-        private Button CreateSquishyButton(Transform parent, string objName, string labelText, Vector2 anchoredPos, Color buttonBgColor, UnityEngine.Events.UnityAction onClickAction)
+        private Button CreateSquishyButton(Transform parent, string objName, string labelText, Vector2 anchoredPos, Color buttonBgColor, UnityEngine.Events.UnityAction onClickAction, out TextMeshProUGUI labelComp)
         {
             GameObject btnObj = new GameObject(objName);
             btnObj.transform.SetParent(parent, false);
@@ -199,7 +231,7 @@ namespace CleanMarket.UI
             btn.onClick.AddListener(onClickAction);
             btnObj.AddComponent<SquishyButton>();
 
-            // Button Label Text (Legacy UI Text)
+            // Button Label Text (TextMeshPro)
             GameObject txtObj = new GameObject("Label");
             txtObj.transform.SetParent(btnObj.transform, false);
 
@@ -207,14 +239,15 @@ namespace CleanMarket.UI
             txtRect.anchorMin = Vector2.zero;
             txtRect.anchorMax = Vector2.one;
             txtRect.sizeDelta = Vector2.zero;
+            txtRect.localScale = Vector3.one;
 
-            Text txt = txtObj.AddComponent<Text>();
-            txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            txt.text = labelText;
-            txt.fontSize = 30;
-            txt.fontStyle = FontStyle.Bold;
-            txt.alignment = TextAnchor.MiddleCenter;
-            txt.color = Color.white;
+            labelComp = txtObj.AddComponent<TextMeshProUGUI>();
+            labelComp.ApplyNotoSansFont();
+            labelComp.text = labelText;
+            labelComp.fontSize = 30;
+            labelComp.fontStyle = FontStyles.Normal;
+            labelComp.alignment = TextAlignmentOptions.Center;
+            labelComp.color = Color.white;
 
             // Shadow on text
             Shadow shadow = txtObj.AddComponent<Shadow>();

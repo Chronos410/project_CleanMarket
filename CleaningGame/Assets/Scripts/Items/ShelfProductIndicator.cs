@@ -72,7 +72,7 @@ namespace CleanMarket.Items
                 sampleModelObj.transform.localPosition = Vector3.zero;
                 sampleModelObj.transform.localRotation = Quaternion.Euler(0, 20f, 0); // Slight 3D angle
 
-                // Normalize scale to ~0.18m height (upright sample size)
+                // Normalize scale to ~0.27m height (upright sample size, 50% larger)
                 Renderer rend = sampleModelObj.GetComponentInChildren<Renderer>();
                 if (rend != null)
                 {
@@ -80,13 +80,13 @@ namespace CleanMarket.Items
                     float maxDim = Mathf.Max(size.x, Mathf.Max(size.y, size.z));
                     if (maxDim > 0.001f)
                     {
-                        float scaleFactor = 0.18f / maxDim;
+                        float scaleFactor = 0.27f / maxDim;
                         sampleModelObj.transform.localScale = Vector3.one * scaleFactor;
                     }
                 }
                 else
                 {
-                    sampleModelObj.transform.localScale = new Vector3(0.18f, 0.18f, 0.18f);
+                    sampleModelObj.transform.localScale = new Vector3(0.27f, 0.27f, 0.27f);
                 }
 
                 // Immediately disable and strip physics/interactive components so sample display NEVER falls

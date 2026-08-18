@@ -42,6 +42,7 @@ namespace CleanMarket.Items
             rb = GetComponent<Rigidbody>();
             col = GetComponent<Collider>();
             itemRenderer = GetComponentInChildren<Renderer>();
+            transform.localScale *= 1.5f;
             initialScale = transform.localScale;
 
             // Set layer to Layer 9 ("CleanableItem") for player pass-through physics
@@ -108,13 +109,6 @@ namespace CleanMarket.Items
 
         private void Update()
         {
-            if (isHeld && holdTarget != null)
-            {
-                // Smoothly lerp towards hold target position
-                transform.position = Vector3.Lerp(transform.position, holdTarget.position, Time.deltaTime * 20f);
-                transform.rotation = Quaternion.Slerp(transform.rotation, holdTarget.rotation, Time.deltaTime * 20f);
-            }
-
             if (isBeaconActive && beaconObj != null && beaconObj.activeSelf)
             {
                 // Smooth sine wave pulse (blinking between 20% and 85% alpha)
@@ -128,6 +122,16 @@ namespace CleanMarket.Items
                     sharedBeaconMaterial.SetColor("_BaseColor", cyanPulse);
                     sharedBeaconMaterial.color = cyanPulse;
                 }
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (isHeld && transform.parent != null)
+            {
+                // Lock rigidly to hand position with zero movement, sway, or drift
+                transform.localPosition = Vector3.zero;
+                transform.localRotation = Quaternion.identity;
             }
         }
 
@@ -317,6 +321,12 @@ namespace CleanMarket.Items
 
             isHeld = true;
             holdTarget = targetParent;
+            if (targetParent != null)
+            {
+                transform.SetParent(targetParent);
+                transform.localPosition = Vector3.zero;
+                transform.localRotation = Quaternion.identity;
+            }
 
             if (rb != null)
             {

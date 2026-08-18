@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,17 +12,16 @@ namespace CleanMarket.UI
         [SerializeField] private GameObject hudCanvasObj;
         [SerializeField] private Image crosshairImage;
         [SerializeField] private GameObject promptContainerPanel;
-        [SerializeField] private Text promptText;
-        [SerializeField] private Text promptShadowText;
+        [SerializeField] private TextMeshProUGUI promptText;
 
         [Header("Progress & Point HUD UI")]
         [SerializeField] private GameObject progressPanelObj;
         [SerializeField] private RectTransform progressPanelRect;
-        [SerializeField] private Text organizedCountText;
-        [SerializeField] private Text pointCountText;
+        [SerializeField] private TextMeshProUGUI organizedCountText;
+        [SerializeField] private TextMeshProUGUI pointCountText;
         [SerializeField] private RectTransform pointBadgeRect;
         [SerializeField] private GameObject pointBannerObj;
-        [SerializeField] private Text pointBannerText;
+        [SerializeField] private TextMeshProUGUI pointBannerText;
         [SerializeField] private RectTransform bannerRect;
         [SerializeField] private CanvasGroup bannerCanvasGroup;
 
@@ -55,7 +55,19 @@ namespace CleanMarket.UI
             }
             Instance = this;
 
+            LocalizationManager.EnsureInstanceExists();
+
             AutoAssembleHUD();
+        }
+
+        private void OnEnable()
+        {
+            LocalizationManager.OnLanguageChanged += RefreshLocalizedTexts;
+        }
+
+        private void OnDisable()
+        {
+            LocalizationManager.OnLanguageChanged -= RefreshLocalizedTexts;
         }
 
         private void Start()
@@ -65,6 +77,17 @@ namespace CleanMarket.UI
                 CleanMarket.Player.PlayerProgressManager.Instance.OnProgressUpdated += HandleProgressUpdated;
                 CleanMarket.Player.PlayerProgressManager.Instance.OnPointEarned += HandlePointEarned;
                 HandleProgressUpdated(CleanMarket.Player.PlayerProgressManager.Instance.TotalItemsOrganized, CleanMarket.Player.PlayerProgressManager.Instance.CurrentPoints);
+            }
+        }
+
+        private void RefreshLocalizedTexts()
+        {
+            if (CleanMarket.Player.PlayerProgressManager.Instance != null)
+            {
+                HandleProgressUpdated(
+                    CleanMarket.Player.PlayerProgressManager.Instance.TotalItemsOrganized,
+                    CleanMarket.Player.PlayerProgressManager.Instance.CurrentPoints
+                );
             }
         }
 
@@ -141,12 +164,12 @@ namespace CleanMarket.UI
 
             if (organizedCountText != null)
             {
-                organizedCountText.text = $"📦 정리한 물건: <color=#FFE082>{totalOrganized}</color>개  <size=15><color=#80CBC4>({countInCycle}/20개)</color></size>";
+                organizedCountText.text = LocalizationManager.GetText("hud_organized", totalOrganized, countInCycle);
             }
 
             if (pointCountText != null)
             {
-                pointCountText.text = $"⭐ 포인트: <color=#FFD54F>{points}</color> PT";
+                pointCountText.text = LocalizationManager.GetText("hud_points", points);
             }
         }
 
@@ -172,7 +195,7 @@ namespace CleanMarket.UI
                 bannerTimer = 2.2f;
                 if (pointBannerText != null)
                 {
-                    pointBannerText.text = $"🎉 20개 정리 완료! (+{amount} PT)";
+                    pointBannerText.text = LocalizationManager.GetText("hud_banner", amount);
                 }
             }
         }
@@ -188,7 +211,6 @@ namespace CleanMarket.UI
             if (promptContainerPanel != null) promptContainerPanel.SetActive(true);
 
             if (promptText != null) promptText.text = message;
-            if (promptShadowText != null) promptShadowText.text = message;
 
             // Crosshair feedback
             if (isHoveringItem)
@@ -229,6 +251,7 @@ namespace CleanMarket.UI
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
+            scaler.dynamicPixelsPerUnit = 4.0f;
 
             hudCanvasObj.AddComponent<GraphicRaycaster>();
 
@@ -272,23 +295,6 @@ namespace CleanMarket.UI
             panelImg.color = new Color(0.15f, 0.13f, 0.22f, 0.82f); // Cute dark violet pill
             panelImg.raycastTarget = false;
 
-            // Shadow Text (For crisp readability)
-            GameObject shadowObj = new GameObject("PromptShadowText");
-            shadowObj.transform.SetParent(promptContainerPanel.transform, false);
-            RectTransform shadowRect = shadowObj.AddComponent<RectTransform>();
-            shadowRect.anchorMin = Vector2.zero;
-            shadowRect.anchorMax = Vector2.one;
-            shadowRect.anchoredPosition = new Vector2(2, -2);
-
-            promptShadowText = shadowObj.AddComponent<Text>();
-            promptShadowText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (promptShadowText.font == null) promptShadowText.font = Font.CreateDynamicFontFromOSFont("Arial", 20);
-            promptShadowText.fontSize = 20;
-            promptShadowText.alignment = TextAnchor.MiddleCenter;
-            promptShadowText.color = new Color(0f, 0f, 0f, 0.8f);
-            promptShadowText.fontStyle = FontStyle.Bold;
-            promptShadowText.raycastTarget = false;
-
             // Main Text
             GameObject textObj = new GameObject("PromptText");
             textObj.transform.SetParent(promptContainerPanel.transform, false);
@@ -296,14 +302,14 @@ namespace CleanMarket.UI
             textRect.anchorMin = Vector2.zero;
             textRect.anchorMax = Vector2.one;
             textRect.sizeDelta = Vector2.zero;
+            textRect.localScale = Vector3.one;
 
-            promptText = textObj.AddComponent<Text>();
-            promptText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (promptText.font == null) promptText.font = Font.CreateDynamicFontFromOSFont("Arial", 20);
+            promptText = textObj.AddComponent<TextMeshProUGUI>();
+            promptText.ApplyNotoSansFont();
             promptText.fontSize = 20;
-            promptText.alignment = TextAnchor.MiddleCenter;
+            promptText.alignment = TextAlignmentOptions.Center;
             promptText.color = new Color(1.0f, 0.96f, 0.85f, 1.0f); // Warm soft cream
-            promptText.fontStyle = FontStyle.Bold;
+            promptText.fontStyle = FontStyles.Normal;
             promptText.raycastTarget = false;
 
             promptContainerPanel.SetActive(false);
@@ -331,15 +337,14 @@ namespace CleanMarket.UI
             orgRect.anchorMin = new Vector2(0.05f, 0.65f);
             orgRect.anchorMax = new Vector2(0.95f, 0.95f);
             orgRect.sizeDelta = Vector2.zero;
+            orgRect.localScale = Vector3.one;
 
-            organizedCountText = orgObj.AddComponent<Text>();
-            organizedCountText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (organizedCountText.font == null) organizedCountText.font = Font.CreateDynamicFontFromOSFont("Arial", 18);
+            organizedCountText = orgObj.AddComponent<TextMeshProUGUI>();
+            organizedCountText.ApplyNotoSansFont();
             organizedCountText.fontSize = 18;
-            organizedCountText.alignment = TextAnchor.MiddleLeft;
-            organizedCountText.supportRichText = true;
+            organizedCountText.alignment = TextAlignmentOptions.Left;
             organizedCountText.color = new Color(0.95f, 0.95f, 1.0f, 1.0f);
-            organizedCountText.fontStyle = FontStyle.Bold;
+            organizedCountText.fontStyle = FontStyles.Normal;
             organizedCountText.text = "📦 정리한 물건: <color=#FFE082>0</color>개  <size=15><color=#80CBC4>(0/20개)</color></size>";
             organizedCountText.raycastTarget = false;
 
@@ -405,15 +410,14 @@ namespace CleanMarket.UI
             ptTextRect.anchorMin = Vector2.zero;
             ptTextRect.anchorMax = Vector2.one;
             ptTextRect.sizeDelta = Vector2.zero;
+            ptTextRect.localScale = Vector3.one;
 
-            pointCountText = ptTextObj.AddComponent<Text>();
-            pointCountText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (pointCountText.font == null) pointCountText.font = Font.CreateDynamicFontFromOSFont("Arial", 17);
+            pointCountText = ptTextObj.AddComponent<TextMeshProUGUI>();
+            pointCountText.ApplyNotoSansFont();
             pointCountText.fontSize = 17;
-            pointCountText.alignment = TextAnchor.MiddleCenter;
-            pointCountText.supportRichText = true;
+            pointCountText.alignment = TextAlignmentOptions.Center;
             pointCountText.color = new Color(1.0f, 0.88f, 0.2f, 1.0f); // Bright golden text
-            pointCountText.fontStyle = FontStyle.Bold;
+            pointCountText.fontStyle = FontStyles.Normal;
             pointCountText.text = "⭐ 보유 포인트: <color=#FFD54F>0</color> PT";
             pointCountText.raycastTarget = false;
 
@@ -440,14 +444,14 @@ namespace CleanMarket.UI
             bTextRect.anchorMin = Vector2.zero;
             bTextRect.anchorMax = Vector2.one;
             bTextRect.sizeDelta = Vector2.zero;
+            bTextRect.localScale = Vector3.one;
 
-            pointBannerText = bTextObj.AddComponent<Text>();
-            pointBannerText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (pointBannerText.font == null) pointBannerText.font = Font.CreateDynamicFontFromOSFont("Arial", 22);
+            pointBannerText = bTextObj.AddComponent<TextMeshProUGUI>();
+            pointBannerText.ApplyNotoSansFont();
             pointBannerText.fontSize = 22;
-            pointBannerText.alignment = TextAnchor.MiddleCenter;
+            pointBannerText.alignment = TextAlignmentOptions.Center;
             pointBannerText.color = new Color(0.12f, 0.10f, 0.05f, 1.0f); // Dark rich text for contrast
-            pointBannerText.fontStyle = FontStyle.Bold;
+            pointBannerText.fontStyle = FontStyles.Normal;
             pointBannerText.text = "🎉 포인트 획득! (+1 PT)";
             pointBannerText.raycastTarget = false;
 

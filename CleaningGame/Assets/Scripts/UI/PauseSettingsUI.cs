@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -13,24 +14,37 @@ namespace CleanMarket.UI
         [SerializeField] private GameObject menuRootPanel;
         [SerializeField] private Transform animatedContainer;
 
-        [Header("Settings UI Components (Legacy UI)")]
+        [Header("Settings UI Components (TextMeshPro)")]
         [SerializeField] private Slider sensitivitySlider;
-        [SerializeField] private Text sensitivityValueText;
+        [SerializeField] private TextMeshProUGUI sensitivityValueText;
 
         [SerializeField] private Slider masterVolumeSlider;
-        [SerializeField] private Text masterVolumeValueText;
+        [SerializeField] private TextMeshProUGUI masterVolumeValueText;
 
         [SerializeField] private Slider sfxVolumeSlider;
-        [SerializeField] private Text sfxVolumeValueText;
+        [SerializeField] private TextMeshProUGUI sfxVolumeValueText;
 
         [SerializeField] private Slider bgmVolumeSlider;
-        [SerializeField] private Text bgmVolumeValueText;
+        [SerializeField] private TextMeshProUGUI bgmVolumeValueText;
 
-        [SerializeField] private Dropdown qualityDropdown;
+        [SerializeField] private TMP_Dropdown qualityDropdown;
         [SerializeField] private Toggle fullscreenToggle;
+        [SerializeField] private TMP_Dropdown languageDropdown;
 
         [SerializeField] private Button resumeButton;
         [SerializeField] private Button quitButton;
+
+        [Header("Localized Text References")]
+        [SerializeField] private TextMeshProUGUI windowTitleText;
+        [SerializeField] private TextMeshProUGUI sensitivityLabelText;
+        [SerializeField] private TextMeshProUGUI masterVolLabelText;
+        [SerializeField] private TextMeshProUGUI sfxVolLabelText;
+        [SerializeField] private TextMeshProUGUI bgmVolLabelText;
+        [SerializeField] private TextMeshProUGUI qualityLabelText;
+        [SerializeField] private TextMeshProUGUI fullscreenLabelText;
+        [SerializeField] private TextMeshProUGUI languageLabelText;
+        [SerializeField] private TextMeshProUGUI resumeBtnText;
+        [SerializeField] private TextMeshProUGUI quitBtnText;
 
         private bool isOpen = false;
         private Coroutine animationCoroutine;
@@ -48,6 +62,8 @@ namespace CleanMarket.UI
             Instance = this;
             DontDestroyOnLoad(gameObject);
 
+            LocalizationManager.EnsureInstanceExists();
+
             if (menuRootPanel == null || animatedContainer == null)
             {
                 AutoAssembleUI();
@@ -58,6 +74,16 @@ namespace CleanMarket.UI
             {
                 menuRootPanel.SetActive(false);
             }
+        }
+
+        private void OnEnable()
+        {
+            LocalizationManager.OnLanguageChanged += RefreshLocalizedTexts;
+        }
+
+        private void OnDisable()
+        {
+            LocalizationManager.OnLanguageChanged -= RefreshLocalizedTexts;
         }
 
         private void Start()
@@ -91,6 +117,10 @@ namespace CleanMarket.UI
             if (fullscreenToggle != null)
             {
                 fullscreenToggle.onValueChanged.AddListener(OnFullscreenChanged);
+            }
+            if (languageDropdown != null)
+            {
+                languageDropdown.onValueChanged.AddListener(OnLanguageDropdownChanged);
             }
             if (resumeButton != null)
             {
@@ -137,6 +167,13 @@ namespace CleanMarket.UI
             {
                 fullscreenToggle.isOn = Screen.fullScreen;
             }
+
+            if (languageDropdown != null && LocalizationManager.Instance != null)
+            {
+                languageDropdown.value = (int)LocalizationManager.Instance.CurrentLanguage;
+            }
+
+            RefreshLocalizedTexts();
         }
 
         public void ToggleUI()
@@ -278,6 +315,28 @@ namespace CleanMarket.UI
             Screen.fullScreen = isFull;
         }
 
+        private void OnLanguageDropdownChanged(int index)
+        {
+            if (LocalizationManager.Instance != null)
+            {
+                LocalizationManager.Instance.SetLanguage((Language)index);
+            }
+        }
+
+        private void RefreshLocalizedTexts()
+        {
+            if (windowTitleText != null) windowTitleText.text = LocalizationManager.GetText("settings_title");
+            if (sensitivityLabelText != null) sensitivityLabelText.text = LocalizationManager.GetText("lbl_sensitivity");
+            if (masterVolLabelText != null) masterVolLabelText.text = LocalizationManager.GetText("lbl_master_vol");
+            if (sfxVolLabelText != null) sfxVolLabelText.text = LocalizationManager.GetText("lbl_sfx_vol");
+            if (bgmVolLabelText != null) bgmVolLabelText.text = LocalizationManager.GetText("lbl_bgm_vol");
+            if (qualityLabelText != null) qualityLabelText.text = LocalizationManager.GetText("lbl_graphics");
+            if (fullscreenLabelText != null) fullscreenLabelText.text = LocalizationManager.GetText("lbl_fullscreen");
+            if (languageLabelText != null) languageLabelText.text = LocalizationManager.GetText("lbl_language");
+            if (resumeBtnText != null) resumeBtnText.text = LocalizationManager.GetText("btn_resume");
+            if (quitBtnText != null) quitBtnText.text = LocalizationManager.GetText("btn_quit");
+        }
+
         private void OnQuitClicked()
         {
 #if UNITY_EDITOR
@@ -287,7 +346,7 @@ namespace CleanMarket.UI
 #endif
         }
 
-        private void UpdateValueText(Text textComp, string valStr)
+        private void UpdateValueText(TextMeshProUGUI textComp, string valStr)
         {
             if (textComp != null)
             {
@@ -299,7 +358,7 @@ namespace CleanMarket.UI
         private void AutoAssembleUI()
         {
             // Ensure EventSystem exists
-            if (FindObjectOfType<EventSystem>() == null)
+            if (Object.FindFirstObjectByType<EventSystem>() == null)
             {
                 GameObject esObj = new GameObject("EventSystem");
                 esObj.AddComponent<EventSystem>();
@@ -328,28 +387,35 @@ namespace CleanMarket.UI
             rootRect.sizeDelta = Vector2.zero;
 
             Image dimImg = menuRootPanel.AddComponent<Image>();
-            dimImg.color = new Color(0.12f, 0.1f, 0.18f, 0.55f); // Soft dark violet backdrop
+            dimImg.color = new Color(0.08f, 0.07f, 0.12f, 0.65f); // Dark translucent backdrop
 
-            // Animated Squishy Container
-            GameObject containerObj = new GameObject("AnimatedContainer");
+            // Animated Popup Window Frame Container
+            GameObject containerObj = new GameObject("SettingsWindowFrame");
             containerObj.transform.SetParent(menuRootPanel.transform, false);
             animatedContainer = containerObj.transform;
-            RectTransform containerRect = containerObj.AddComponent<RectTransform>();
-            containerRect.sizeDelta = new Vector2(650, 720);
-            containerRect.anchoredPosition = Vector2.zero;
 
-            // Card Panel Image (Pastel Soft Cream #FFF8EE)
-            Image cardImg = containerObj.AddComponent<Image>();
-            cardImg.sprite = GetOrCreateRoundedSquareSprite();
-            cardImg.type = Image.Type.Sliced;
-            cardImg.color = new Color(0.99f, 0.96f, 0.92f, 0.97f);
+            RectTransform frameRect = containerObj.AddComponent<RectTransform>();
+            frameRect.anchorMin = new Vector2(0.5f, 0.5f);
+            frameRect.anchorMax = new Vector2(0.5f, 0.5f);
+            frameRect.pivot = new Vector2(0.5f, 0.5f);
+            frameRect.sizeDelta = new Vector2(640f, 620f);
 
-            // Title Banner Panel (Mint Soft Green #A8E6CF)
-            GameObject titleObj = new GameObject("TitlePanel");
+            Image frameImg = containerObj.AddComponent<Image>();
+            frameImg.sprite = GetOrCreateRoundedSquareSprite();
+            frameImg.type = Image.Type.Sliced;
+            frameImg.color = new Color(0.97f, 0.95f, 0.98f, 0.98f); // Soft pastel off-white card
+
+            // Add Shadow
+            Shadow shadow = containerObj.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.1f, 0.1f, 0.18f, 0.35f);
+            shadow.effectDistance = new Vector2(0, -10);
+
+            // Title Header Pill
+            GameObject titleObj = new GameObject("TitleHeader");
             titleObj.transform.SetParent(containerObj.transform, false);
             RectTransform titleRect = titleObj.AddComponent<RectTransform>();
-            titleRect.anchorMin = new Vector2(0.05f, 0.86f);
-            titleRect.anchorMax = new Vector2(0.95f, 0.96f);
+            titleRect.anchorMin = new Vector2(0.08f, 0.86f);
+            titleRect.anchorMax = new Vector2(0.92f, 0.95f);
             titleRect.sizeDelta = Vector2.zero;
 
             Image titleImg = titleObj.AddComponent<Image>();
@@ -357,54 +423,57 @@ namespace CleanMarket.UI
             titleImg.type = Image.Type.Sliced;
             titleImg.color = new Color(0.66f, 0.9f, 0.81f, 1.0f); // Mint Green
 
-            Text titleText = CreateText(titleObj.transform, "TitleText", "🧹 슈퍼마켓 청소 - 설정", 28, TextAnchor.MiddleCenter, new Color(0.18f, 0.28f, 0.24f));
-            titleText.fontStyle = FontStyle.Bold;
+            windowTitleText = CreateText(titleObj.transform, "TitleText", LocalizationManager.GetText("settings_title"), 26, TextAlignmentOptions.Center, new Color(0.18f, 0.28f, 0.24f));
+            windowTitleText.fontStyle = FontStyles.Normal;
 
             // Content Area Vertical Box
             GameObject contentObj = new GameObject("ContentArea");
             contentObj.transform.SetParent(containerObj.transform, false);
             RectTransform contentRect = contentObj.AddComponent<RectTransform>();
-            contentRect.anchorMin = new Vector2(0.08f, 0.18f);
-            contentRect.anchorMax = new Vector2(0.92f, 0.83f);
+            contentRect.anchorMin = new Vector2(0.08f, 0.16f);
+            contentRect.anchorMax = new Vector2(0.92f, 0.84f);
             contentRect.sizeDelta = Vector2.zero;
 
             float yOffset = 0f;
-            float rowHeight = 65f;
+            float rowHeight = 55f;
 
             // 1. Sensitivity
-            sensitivitySlider = CreateLabeledSlider(contentObj.transform, "SensitivityRow", "마우스 감도 (Mouse Sensitivity)", 0.5f, 5.0f, out sensitivityValueText, ref yOffset, rowHeight);
+            sensitivitySlider = CreateLabeledSlider(contentObj.transform, "SensitivityRow", LocalizationManager.GetText("lbl_sensitivity"), 0.5f, 5.0f, out sensitivityLabelText, out sensitivityValueText, ref yOffset, rowHeight);
             
             // 2. Master Volume
-            masterVolumeSlider = CreateLabeledSlider(contentObj.transform, "MasterVolRow", "마스터 음량 (Master Volume)", 0.0f, 1.0f, out masterVolumeValueText, ref yOffset, rowHeight);
+            masterVolumeSlider = CreateLabeledSlider(contentObj.transform, "MasterVolRow", LocalizationManager.GetText("lbl_master_vol"), 0.0f, 1.0f, out masterVolLabelText, out masterVolumeValueText, ref yOffset, rowHeight);
 
             // 3. SFX Volume
-            sfxVolumeSlider = CreateLabeledSlider(contentObj.transform, "SfxVolRow", "효과음 (SFX Volume)", 0.0f, 1.0f, out sfxVolumeValueText, ref yOffset, rowHeight);
+            sfxVolumeSlider = CreateLabeledSlider(contentObj.transform, "SfxVolRow", LocalizationManager.GetText("lbl_sfx_vol"), 0.0f, 1.0f, out sfxVolLabelText, out sfxVolumeValueText, ref yOffset, rowHeight);
 
             // 4. BGM Volume
-            bgmVolumeSlider = CreateLabeledSlider(contentObj.transform, "BgmVolRow", "배경음 (BGM Volume)", 0.0f, 1.0f, out bgmVolumeValueText, ref yOffset, rowHeight);
+            bgmVolumeSlider = CreateLabeledSlider(contentObj.transform, "BgmVolRow", LocalizationManager.GetText("lbl_bgm_vol"), 0.0f, 1.0f, out bgmVolLabelText, out bgmVolumeValueText, ref yOffset, rowHeight);
 
             // 5. Graphics Quality Dropdown
-            qualityDropdown = CreateLabeledDropdown(contentObj.transform, "QualityRow", "그래픽 품질 (Graphics)", new string[] { "Low (낮음)", "Medium (보통)", "High (높음)", "Ultra (최고)" }, ref yOffset, rowHeight);
+            qualityDropdown = CreateLabeledDropdown(contentObj.transform, "QualityRow", LocalizationManager.GetText("lbl_graphics"), new string[] { "Low (낮음)", "Medium (보통)", "High (높음)", "Ultra (최고)" }, out qualityLabelText, ref yOffset, rowHeight);
 
             // 6. Fullscreen Toggle
-            fullscreenToggle = CreateLabeledToggle(contentObj.transform, "FullscreenRow", "전체 화면 (Fullscreen)", ref yOffset, rowHeight);
+            fullscreenToggle = CreateLabeledToggle(contentObj.transform, "FullscreenRow", LocalizationManager.GetText("lbl_fullscreen"), out fullscreenLabelText, ref yOffset, rowHeight);
+
+            // 7. Language Dropdown
+            languageDropdown = CreateLabeledDropdown(contentObj.transform, "LanguageRow", LocalizationManager.GetText("lbl_language"), new string[] { "한국어 (Korean)", "English", "日本語 (Japanese)", "简体中文 (Chinese Simp)", "繁體中文 (Chinese Trad)" }, out languageLabelText, ref yOffset, rowHeight);
 
             // Buttons Container at Bottom
             GameObject buttonRow = new GameObject("ButtonRow");
             buttonRow.transform.SetParent(containerObj.transform, false);
             RectTransform btnRowRect = buttonRow.AddComponent<RectTransform>();
-            btnRowRect.anchorMin = new Vector2(0.08f, 0.04f);
-            btnRowRect.anchorMax = new Vector2(0.92f, 0.15f);
+            btnRowRect.anchorMin = new Vector2(0.08f, 0.03f);
+            btnRowRect.anchorMax = new Vector2(0.92f, 0.13f);
             btnRowRect.sizeDelta = Vector2.zero;
 
             // Resume Button (Bubblegum Pink #FFB7B2)
-            resumeButton = CreateStyledButton(buttonRow.transform, "ResumeBtn", "▶ 게임 계속하기", new Color(0.98f, 0.65f, 0.65f), new Vector2(0f, 0f), new Vector2(0.48f, 1f));
+            resumeButton = CreateStyledButton(buttonRow.transform, "ResumeBtn", LocalizationManager.GetText("btn_resume"), new Color(0.98f, 0.65f, 0.65f), new Vector2(0f, 0f), new Vector2(0.48f, 1f), out resumeBtnText);
             
             // Quit Button (Soft Violet #D8B4F8)
-            quitButton = CreateStyledButton(buttonRow.transform, "QuitBtn", "🚪 게임 종료", new Color(0.82f, 0.72f, 0.96f), new Vector2(0.52f, 0f), new Vector2(1f, 1f));
+            quitButton = CreateStyledButton(buttonRow.transform, "QuitBtn", LocalizationManager.GetText("btn_quit"), new Color(0.82f, 0.72f, 0.96f), new Vector2(0.52f, 0f), new Vector2(1f, 1f), out quitBtnText);
         }
 
-        private Slider CreateLabeledSlider(Transform parent, string name, string labelText, float min, float max, out Text valueTextComp, ref float yOffset, float rowHeight)
+        private Slider CreateLabeledSlider(Transform parent, string name, string labelText, float min, float max, out TextMeshProUGUI labelComp, out TextMeshProUGUI valueTextComp, ref float yOffset, float rowHeight)
         {
             GameObject row = new GameObject(name);
             row.transform.SetParent(parent, false);
@@ -417,10 +486,10 @@ namespace CleanMarket.UI
             yOffset += rowHeight;
 
             // Label
-            CreateText(row.transform, "Label", labelText, 16, TextAnchor.MiddleLeft, new Color(0.25f, 0.22f, 0.32f), new Vector2(0, 0), new Vector2(0.65f, 1));
+            labelComp = CreateText(row.transform, "Label", labelText, 16, TextAlignmentOptions.Left, new Color(0.25f, 0.22f, 0.32f), new Vector2(0, 0), new Vector2(0.65f, 1));
 
             // Value Text
-            valueTextComp = CreateText(row.transform, "ValueText", "1.0", 16, TextAnchor.MiddleRight, new Color(0.4f, 0.35f, 0.5f), new Vector2(0.65f, 0), new Vector2(0.75f, 1));
+            valueTextComp = CreateText(row.transform, "ValueText", "1.0", 16, TextAlignmentOptions.Right, new Color(0.4f, 0.35f, 0.5f), new Vector2(0.65f, 0), new Vector2(0.75f, 1));
 
             // Slider Component
             GameObject sliderObj = new GameObject("Slider");
@@ -487,7 +556,7 @@ namespace CleanMarket.UI
             return slider;
         }
 
-        private Dropdown CreateLabeledDropdown(Transform parent, string name, string labelText, string[] options, ref float yOffset, float rowHeight)
+        private TMP_Dropdown CreateLabeledDropdown(Transform parent, string name, string labelText, string[] options, out TextMeshProUGUI labelComp, ref float yOffset, float rowHeight)
         {
             GameObject row = new GameObject(name);
             row.transform.SetParent(parent, false);
@@ -499,7 +568,7 @@ namespace CleanMarket.UI
             rowRect.anchoredPosition = new Vector2(0, -yOffset);
             yOffset += rowHeight;
 
-            CreateText(row.transform, "Label", labelText, 16, TextAnchor.MiddleLeft, new Color(0.25f, 0.22f, 0.32f), new Vector2(0, 0), new Vector2(0.55f, 1));
+            labelComp = CreateText(row.transform, "Label", labelText, 16, TextAlignmentOptions.Left, new Color(0.25f, 0.22f, 0.32f), new Vector2(0, 0), new Vector2(0.55f, 1));
 
             GameObject dropdownObj = new GameObject("Dropdown");
             dropdownObj.transform.SetParent(row.transform, false);
@@ -513,10 +582,10 @@ namespace CleanMarket.UI
             ddImg.type = Image.Type.Sliced;
             ddImg.color = new Color(0.9f, 0.94f, 0.98f);
 
-            Dropdown dropdown = dropdownObj.AddComponent<Dropdown>();
+            TMP_Dropdown dropdown = dropdownObj.AddComponent<TMP_Dropdown>();
 
             // Caption Text
-            Text captionText = CreateText(dropdownObj.transform, "CaptionText", "", 15, TextAnchor.MiddleCenter, new Color(0.2f, 0.2f, 0.3f));
+            TextMeshProUGUI captionText = CreateText(dropdownObj.transform, "CaptionText", "", 15, TextAlignmentOptions.Center, new Color(0.2f, 0.2f, 0.3f));
             dropdown.captionText = captionText;
 
             // Template Panel
@@ -570,7 +639,7 @@ namespace CleanMarket.UI
             itemBgImg.color = new Color(0.85f, 0.9f, 0.96f);
             itemToggle.targetGraphic = itemBgImg;
 
-            Text itemText = CreateText(itemObj.transform, "Item Label", "Option", 14, TextAnchor.MiddleCenter, new Color(0.2f, 0.2f, 0.3f));
+            TextMeshProUGUI itemText = CreateText(itemObj.transform, "Item Label", "Option", 14, TextAlignmentOptions.Center, new Color(0.2f, 0.2f, 0.3f));
 
             dropdown.template = tRect;
             dropdown.itemText = itemText;
@@ -580,14 +649,14 @@ namespace CleanMarket.UI
             dropdown.options.Clear();
             foreach (string opt in options)
             {
-                dropdown.options.Add(new Dropdown.OptionData(opt));
+                dropdown.options.Add(new TMP_Dropdown.OptionData(opt));
             }
             dropdown.RefreshShownValue();
 
             return dropdown;
         }
 
-        private Toggle CreateLabeledToggle(Transform parent, string name, string labelText, ref float yOffset, float rowHeight)
+        private Toggle CreateLabeledToggle(Transform parent, string name, string labelText, out TextMeshProUGUI labelComp, ref float yOffset, float rowHeight)
         {
             GameObject row = new GameObject(name);
             row.transform.SetParent(parent, false);
@@ -599,7 +668,7 @@ namespace CleanMarket.UI
             rowRect.anchoredPosition = new Vector2(0, -yOffset);
             yOffset += rowHeight;
 
-            CreateText(row.transform, "Label", labelText, 16, TextAnchor.MiddleLeft, new Color(0.25f, 0.22f, 0.32f), new Vector2(0, 0), new Vector2(0.75f, 1));
+            labelComp = CreateText(row.transform, "Label", labelText, 16, TextAlignmentOptions.Left, new Color(0.25f, 0.22f, 0.32f), new Vector2(0, 0), new Vector2(0.75f, 1));
 
             GameObject toggleObj = new GameObject("Toggle");
             toggleObj.transform.SetParent(row.transform, false);
@@ -632,7 +701,7 @@ namespace CleanMarket.UI
             return toggle;
         }
 
-        private Button CreateStyledButton(Transform parent, string name, string btnText, Color bgColor, Vector2 anchorMin, Vector2 anchorMax)
+        private Button CreateStyledButton(Transform parent, string name, string btnText, Color bgColor, Vector2 anchorMin, Vector2 anchorMax, out TextMeshProUGUI btnTextComp)
         {
             GameObject btnObj = new GameObject(name);
             btnObj.transform.SetParent(parent, false);
@@ -652,13 +721,13 @@ namespace CleanMarket.UI
             // Add Squishy bouncy effect to button
             btnObj.AddComponent<SquishyButton>();
 
-            Text txt = CreateText(btnObj.transform, "BtnText", btnText, 18, TextAnchor.MiddleCenter, new Color(0.2f, 0.15f, 0.28f));
-            txt.fontStyle = FontStyle.Bold;
+            btnTextComp = CreateText(btnObj.transform, "BtnText", btnText, 18, TextAlignmentOptions.Center, new Color(0.2f, 0.15f, 0.28f));
+            btnTextComp.fontStyle = FontStyles.Normal;
 
             return btn;
         }
 
-        private Text CreateText(Transform parent, string name, string content, int fontSize, TextAnchor alignment, Color color, Vector2? minAnchor = null, Vector2? maxAnchor = null)
+        private TextMeshProUGUI CreateText(Transform parent, string name, string content, float fontSize, TextAlignmentOptions alignment, Color color, Vector2? minAnchor = null, Vector2? maxAnchor = null)
         {
             GameObject textObj = new GameObject(name);
             textObj.transform.SetParent(parent, false);
@@ -666,10 +735,10 @@ namespace CleanMarket.UI
             rect.anchorMin = minAnchor ?? Vector2.zero;
             rect.anchorMax = maxAnchor ?? Vector2.one;
             rect.sizeDelta = Vector2.zero;
+            rect.localScale = Vector3.one;
 
-            Text txt = textObj.AddComponent<Text>();
-            txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            if (txt.font == null) txt.font = Font.CreateDynamicFontFromOSFont("Arial", fontSize);
+            TextMeshProUGUI txt = textObj.AddComponent<TextMeshProUGUI>();
+            txt.ApplyNotoSansFont();
             txt.text = content;
             txt.fontSize = fontSize;
             txt.alignment = alignment;

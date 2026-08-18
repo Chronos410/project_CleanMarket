@@ -85,7 +85,7 @@ namespace CleanMarket.EditorTools
                 Collider[] oldCols = itemInstance.GetComponentsInChildren<Collider>(true);
                 foreach (var c in oldCols) Object.DestroyImmediate(c);
 
-                // 2. Normalize mesh scale to fit ~0.25m bounding box
+                // 2. Normalize mesh scale to fit ~0.375m bounding box (50% scaled up)
                 Renderer[] rends = itemInstance.GetComponentsInChildren<Renderer>();
                 if (rends != null && rends.Length > 0)
                 {
@@ -95,13 +95,13 @@ namespace CleanMarket.EditorTools
                     float maxDim = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
                     if (maxDim > 0.001f)
                     {
-                        float scaleFactor = 0.25f / maxDim;
+                        float scaleFactor = 0.375f / maxDim;
                         itemInstance.transform.localScale = itemInstance.transform.localScale * scaleFactor;
                     }
                 }
                 else
                 {
-                    itemInstance.transform.localScale = new Vector3(0.25f, 0.25f, 0.25f);
+                    itemInstance.transform.localScale = new Vector3(0.375f, 0.375f, 0.375f);
                 }
 
                 // 3. Add clean BoxCollider based on fresh renderer bounds
