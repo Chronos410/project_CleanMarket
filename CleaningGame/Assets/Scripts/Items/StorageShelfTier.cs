@@ -112,6 +112,12 @@ namespace CleanMarket.Items
 
             item.PlaceOnShelf(targetSlot);
             SetHighlight(false);
+
+            if (CleanMarket.Player.PlayerProgressManager.Instance != null)
+            {
+                CleanMarket.Player.PlayerProgressManager.Instance.RecordItemOrganized();
+            }
+
             return true;
         }
 
@@ -260,9 +266,9 @@ namespace CleanMarket.Items
             float boardTopY = transform.localPosition.y + 0.05f;
 
             int slotIndex = 0;
-            for (int r = 0; r < rows; r++)
+            for (int c = 0; c < cols; c++)
             {
-                for (int c = 0; c < cols; c++)
+                for (int r = 0; r < rows; r++)
                 {
                     if (slotIndex >= totalSlots) break;
 

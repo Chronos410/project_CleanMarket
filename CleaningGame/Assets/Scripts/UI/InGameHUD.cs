@@ -7,18 +7,42 @@ namespace CleanMarket.UI
     {
         public static InGameHUD Instance { get; private set; }
 
-        [Header("HUD UI References (Legacy UI)")]
+        [Header("HUD UI References")]
         [SerializeField] private GameObject hudCanvasObj;
         [SerializeField] private Image crosshairImage;
         [SerializeField] private GameObject promptContainerPanel;
         [SerializeField] private Text promptText;
         [SerializeField] private Text promptShadowText;
 
+        [Header("Progress & Point HUD UI")]
+        [SerializeField] private GameObject progressPanelObj;
+        [SerializeField] private RectTransform progressPanelRect;
+        [SerializeField] private Text organizedCountText;
+        [SerializeField] private Text pointCountText;
+        [SerializeField] private RectTransform pointBadgeRect;
+        [SerializeField] private GameObject pointBannerObj;
+        [SerializeField] private Text pointBannerText;
+        [SerializeField] private RectTransform bannerRect;
+        [SerializeField] private CanvasGroup bannerCanvasGroup;
+
+        [Header("0~20 Progress Bar UI")]
+        [SerializeField] private RectTransform progressBarTrackRect;
+        [SerializeField] private RectTransform progressBarFillRect;
+        [SerializeField] private Image progressBarFillImage;
+        [SerializeField] private Image progressBarFlashImage;
+
         private RectTransform crosshairRect;
         private Vector3 defaultCrosshairScale = Vector3.one;
         private Vector3 targetCrosshairScale = Vector3.one;
         private Color defaultCrosshairColor = new Color(1.0f, 1.0f, 1.0f, 0.85f);
         private Color activeCrosshairColor = new Color(0.66f, 0.9f, 0.81f, 1.0f); // Mint green
+
+        private Vector3 pointBadgeTargetScale = Vector3.one;
+        private Vector3 progressPanelTargetScale = Vector3.one;
+        private float targetFillRatio = 0f;
+        private float currentFillRatio = 0f;
+        private float flashAlpha = 0f;
+        private float bannerTimer = 0f;
 
         private static Sprite circleSprite;
 
@@ -34,12 +58,122 @@ namespace CleanMarket.UI
             AutoAssembleHUD();
         }
 
+        private void Start()
+        {
+            if (CleanMarket.Player.PlayerProgressManager.Instance != null)
+            {
+                CleanMarket.Player.PlayerProgressManager.Instance.OnProgressUpdated += HandleProgressUpdated;
+                CleanMarket.Player.PlayerProgressManager.Instance.OnPointEarned += HandlePointEarned;
+                HandleProgressUpdated(CleanMarket.Player.PlayerProgressManager.Instance.TotalItemsOrganized, CleanMarket.Player.PlayerProgressManager.Instance.CurrentPoints);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (CleanMarket.Player.PlayerProgressManager.Instance != null)
+            {
+                CleanMarket.Player.PlayerProgressManager.Instance.OnProgressUpdated -= HandleProgressUpdated;
+                CleanMarket.Player.PlayerProgressManager.Instance.OnPointEarned -= HandlePointEarned;
+            }
+        }
+
         private void Update()
         {
             // Smoothly animate crosshair scale
             if (crosshairRect != null)
             {
                 crosshairRect.localScale = Vector3.Lerp(crosshairRect.localScale, targetCrosshairScale, Time.deltaTime * 20f);
+            }
+
+            // Smoothly lerp point badge & progress panel scale punches
+            if (pointBadgeRect != null)
+            {
+                pointBadgeRect.localScale = Vector3.Lerp(pointBadgeRect.localScale, pointBadgeTargetScale, Time.deltaTime * 12f);
+            }
+            if (progressPanelRect != null)
+            {
+                progressPanelRect.localScale = Vector3.Lerp(progressPanelRect.localScale, progressPanelTargetScale, Time.deltaTime * 12f);
+            }
+
+            // Smoothly lerp 0~20 progress bar fill
+            currentFillRatio = Mathf.Lerp(currentFillRatio, targetFillRatio, Time.deltaTime * 14f);
+            if (progressBarFillRect != null)
+            {
+                progressBarFillRect.anchorMax = new Vector2(Mathf.Clamp01(currentFillRatio), 1.0f);
+            }
+
+            // Sparkle / Flash glow animation on 100% full charge
+            if (flashAlpha > 0f)
+            {
+                flashAlpha -= Time.deltaTime * 3.2f;
+                if (progressBarFlashImage != null)
+                {
+                    progressBarFlashImage.color = new Color(1.0f, 0.95f, 0.6f, Mathf.Clamp01(flashAlpha));
+                }
+            }
+
+            // Animate point earned banner popup
+            if (bannerTimer > 0f)
+            {
+                bannerTimer -= Time.deltaTime;
+                if (bannerRect != null)
+                {
+                    float t = Mathf.Clamp01(bannerTimer / 2.2f);
+                    float alpha = Mathf.Sin(t * Mathf.PI);
+                    if (bannerCanvasGroup != null) bannerCanvasGroup.alpha = alpha;
+
+                    // Spring bounce scale
+                    float scaleFactor = 1.0f + Mathf.Sin(t * Mathf.PI * 2f) * 0.15f;
+                    bannerRect.localScale = Vector3.one * scaleFactor;
+                }
+
+                if (bannerTimer <= 0f)
+                {
+                    if (pointBannerObj != null) pointBannerObj.SetActive(false);
+                }
+            }
+        }
+
+        private void HandleProgressUpdated(int totalOrganized, int points)
+        {
+            int countInCycle = totalOrganized % 20;
+            targetFillRatio = (float)countInCycle / 20.0f;
+
+            if (organizedCountText != null)
+            {
+                organizedCountText.text = $"📦 정리한 물건: <color=#FFE082>{totalOrganized}</color>개  <size=15><color=#80CBC4>({countInCycle}/20개)</color></size>";
+            }
+
+            if (pointCountText != null)
+            {
+                pointCountText.text = $"⭐ 포인트: <color=#FFD54F>{points}</color> PT";
+            }
+        }
+
+        private void HandlePointEarned(int amount)
+        {
+            // 1. Full Charge Sparkle Flash & Progress Panel Scale Punch (Spring Bounce)
+            flashAlpha = 1.0f; // Bright white-gold sparkle flash!
+            if (progressPanelRect != null)
+            {
+                progressPanelRect.localScale = Vector3.one * 1.32f; // Scale up & bounce down
+            }
+
+            // 2. Point Badge Scale Punch
+            if (pointBadgeRect != null)
+            {
+                pointBadgeRect.localScale = Vector3.one * 1.75f;
+            }
+
+            // 3. Trigger banner popup
+            if (pointBannerObj != null)
+            {
+                pointBannerObj.SetActive(true);
+                bannerTimer = 2.2f;
+                if (pointBannerText != null)
+                {
+                    pointBannerText.text = $"🎉 20개 정리 완료! (+{amount} PT)";
+                }
             }
         }
 
@@ -173,6 +307,151 @@ namespace CleanMarket.UI
             promptText.raycastTarget = false;
 
             promptContainerPanel.SetActive(false);
+
+            // 4. Create Progress & Points HUD Panel (Top Right Screen)
+            progressPanelObj = new GameObject("ProgressHUDPanel");
+            progressPanelObj.transform.SetParent(hudCanvasObj.transform, false);
+            progressPanelRect = progressPanelObj.AddComponent<RectTransform>();
+            progressPanelRect.anchorMin = new Vector2(1.0f, 1.0f);
+            progressPanelRect.anchorMax = new Vector2(1.0f, 1.0f);
+            progressPanelRect.pivot = new Vector2(1.0f, 1.0f);
+            progressPanelRect.anchoredPosition = new Vector2(-25f, -25f);
+            progressPanelRect.sizeDelta = new Vector2(340f, 124f);
+
+            Image progBg = progressPanelObj.AddComponent<Image>();
+            progBg.sprite = GetOrCreateCircleSprite();
+            progBg.type = Image.Type.Sliced;
+            progBg.color = new Color(0.12f, 0.14f, 0.22f, 0.88f); // Dark glassmorphism
+            progBg.raycastTarget = false;
+
+            // Organized Count Text Line
+            GameObject orgObj = new GameObject("OrganizedCountText");
+            orgObj.transform.SetParent(progressPanelObj.transform, false);
+            RectTransform orgRect = orgObj.AddComponent<RectTransform>();
+            orgRect.anchorMin = new Vector2(0.05f, 0.65f);
+            orgRect.anchorMax = new Vector2(0.95f, 0.95f);
+            orgRect.sizeDelta = Vector2.zero;
+
+            organizedCountText = orgObj.AddComponent<Text>();
+            organizedCountText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (organizedCountText.font == null) organizedCountText.font = Font.CreateDynamicFontFromOSFont("Arial", 18);
+            organizedCountText.fontSize = 18;
+            organizedCountText.alignment = TextAnchor.MiddleLeft;
+            organizedCountText.supportRichText = true;
+            organizedCountText.color = new Color(0.95f, 0.95f, 1.0f, 1.0f);
+            organizedCountText.fontStyle = FontStyle.Bold;
+            organizedCountText.text = "📦 정리한 물건: <color=#FFE082>0</color>개  <size=15><color=#80CBC4>(0/20개)</color></size>";
+            organizedCountText.raycastTarget = false;
+
+            // 0~20 Progress Bar Track
+            GameObject pbTrackObj = new GameObject("ProgressBarTrack");
+            pbTrackObj.transform.SetParent(progressPanelObj.transform, false);
+            progressBarTrackRect = pbTrackObj.AddComponent<RectTransform>();
+            progressBarTrackRect.anchorMin = new Vector2(0.05f, 0.44f);
+            progressBarTrackRect.anchorMax = new Vector2(0.95f, 0.58f);
+            progressBarTrackRect.sizeDelta = Vector2.zero;
+
+            Image trackImg = pbTrackObj.AddComponent<Image>();
+            trackImg.sprite = GetOrCreateCircleSprite();
+            trackImg.type = Image.Type.Sliced;
+            trackImg.color = new Color(0.06f, 0.07f, 0.12f, 0.9f); // Dark track
+            trackImg.raycastTarget = false;
+
+            // 0~20 Progress Bar Fill Image
+            GameObject pbFillObj = new GameObject("ProgressBarFill");
+            pbFillObj.transform.SetParent(pbTrackObj.transform, false);
+            progressBarFillRect = pbFillObj.AddComponent<RectTransform>();
+            progressBarFillRect.anchorMin = Vector2.zero;
+            progressBarFillRect.anchorMax = new Vector2(0f, 1.0f);
+            progressBarFillRect.sizeDelta = Vector2.zero;
+
+            progressBarFillImage = pbFillObj.AddComponent<Image>();
+            progressBarFillImage.sprite = GetOrCreateCircleSprite();
+            progressBarFillImage.type = Image.Type.Sliced;
+            progressBarFillImage.color = new Color(0.25f, 0.88f, 0.70f, 1.0f); // Bright pastel mint
+            progressBarFillImage.raycastTarget = false;
+
+            // Sparkle / Flash Glow Overlay Image (100% Full Charge Effect)
+            GameObject pbFlashObj = new GameObject("ProgressBarSparkleFlash");
+            pbFlashObj.transform.SetParent(pbTrackObj.transform, false);
+            RectTransform pbFlashRect = pbFlashObj.AddComponent<RectTransform>();
+            pbFlashRect.anchorMin = Vector2.zero;
+            pbFlashRect.anchorMax = Vector2.one;
+            pbFlashRect.sizeDelta = Vector2.zero;
+
+            progressBarFlashImage = pbFlashObj.AddComponent<Image>();
+            progressBarFlashImage.sprite = GetOrCreateCircleSprite();
+            progressBarFlashImage.type = Image.Type.Sliced;
+            progressBarFlashImage.color = new Color(1.0f, 0.95f, 0.6f, 0.0f); // Starts transparent
+            progressBarFlashImage.raycastTarget = false;
+
+            // Point Badge Button (Golden Pill)
+            GameObject pBadgeObj = new GameObject("PointBadgePanel");
+            pBadgeObj.transform.SetParent(progressPanelObj.transform, false);
+            pointBadgeRect = pBadgeObj.AddComponent<RectTransform>();
+            pointBadgeRect.anchorMin = new Vector2(0.05f, 0.08f);
+            pointBadgeRect.anchorMax = new Vector2(0.95f, 0.38f);
+            pointBadgeRect.sizeDelta = Vector2.zero;
+
+            Image pBadgeBg = pBadgeObj.AddComponent<Image>();
+            pBadgeBg.sprite = GetOrCreateCircleSprite();
+            pBadgeBg.type = Image.Type.Sliced;
+            pBadgeBg.color = new Color(0.24f, 0.20f, 0.10f, 0.92f); // Dark golden frame
+            pBadgeBg.raycastTarget = false;
+
+            GameObject ptTextObj = new GameObject("PointCountText");
+            ptTextObj.transform.SetParent(pBadgeObj.transform, false);
+            RectTransform ptTextRect = ptTextObj.AddComponent<RectTransform>();
+            ptTextRect.anchorMin = Vector2.zero;
+            ptTextRect.anchorMax = Vector2.one;
+            ptTextRect.sizeDelta = Vector2.zero;
+
+            pointCountText = ptTextObj.AddComponent<Text>();
+            pointCountText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (pointCountText.font == null) pointCountText.font = Font.CreateDynamicFontFromOSFont("Arial", 17);
+            pointCountText.fontSize = 17;
+            pointCountText.alignment = TextAnchor.MiddleCenter;
+            pointCountText.supportRichText = true;
+            pointCountText.color = new Color(1.0f, 0.88f, 0.2f, 1.0f); // Bright golden text
+            pointCountText.fontStyle = FontStyle.Bold;
+            pointCountText.text = "⭐ 보유 포인트: <color=#FFD54F>0</color> PT";
+            pointCountText.raycastTarget = false;
+
+            // 5. Create Point Earned Banner Popup (Top Center Screen)
+            pointBannerObj = new GameObject("PointEarnedBanner");
+            pointBannerObj.transform.SetParent(hudCanvasObj.transform, false);
+            bannerRect = pointBannerObj.AddComponent<RectTransform>();
+            bannerRect.anchorMin = new Vector2(0.5f, 0.82f);
+            bannerRect.anchorMax = new Vector2(0.5f, 0.82f);
+            bannerRect.pivot = new Vector2(0.5f, 0.5f);
+            bannerRect.sizeDelta = new Vector2(420f, 75f);
+
+            bannerCanvasGroup = pointBannerObj.AddComponent<CanvasGroup>();
+
+            Image bannerBg = pointBannerObj.AddComponent<Image>();
+            bannerBg.sprite = GetOrCreateCircleSprite();
+            bannerBg.type = Image.Type.Sliced;
+            bannerBg.color = new Color(0.95f, 0.75f, 0.15f, 0.95f); // Vibrant gold banner
+            bannerBg.raycastTarget = false;
+
+            GameObject bTextObj = new GameObject("BannerText");
+            bTextObj.transform.SetParent(pointBannerObj.transform, false);
+            RectTransform bTextRect = bTextObj.AddComponent<RectTransform>();
+            bTextRect.anchorMin = Vector2.zero;
+            bTextRect.anchorMax = Vector2.one;
+            bTextRect.sizeDelta = Vector2.zero;
+
+            pointBannerText = bTextObj.AddComponent<Text>();
+            pointBannerText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (pointBannerText.font == null) pointBannerText.font = Font.CreateDynamicFontFromOSFont("Arial", 22);
+            pointBannerText.fontSize = 22;
+            pointBannerText.alignment = TextAnchor.MiddleCenter;
+            pointBannerText.color = new Color(0.12f, 0.10f, 0.05f, 1.0f); // Dark rich text for contrast
+            pointBannerText.fontStyle = FontStyle.Bold;
+            pointBannerText.text = "🎉 포인트 획득! (+1 PT)";
+            pointBannerText.raycastTarget = false;
+
+            pointBannerObj.SetActive(false);
         }
 
         private Sprite GetOrCreateCircleSprite()
