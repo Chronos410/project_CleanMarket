@@ -7,7 +7,7 @@ namespace CleanMarket.Items
     public class StorageShelfTier : MonoBehaviour
     {
         [Header("Tier Settings")]
-        [SerializeField] private string tierName = "선반 단 (Tier)";
+        [SerializeField] private string tierName = "선반 단";
         [SerializeField] private string allowedItemKey = "Box"; // Specific required item key for this tier
         [SerializeField] private string allowedItemName = "종이 상자"; // Display name for prompt
         [SerializeField] private int totalSlots = 20; // 20 items capacity per tier

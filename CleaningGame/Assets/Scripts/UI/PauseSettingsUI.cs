@@ -450,13 +450,13 @@ namespace CleanMarket.UI
             bgmVolumeSlider = CreateLabeledSlider(contentObj.transform, "BgmVolRow", LocalizationManager.GetText("lbl_bgm_vol"), 0.0f, 1.0f, out bgmVolLabelText, out bgmVolumeValueText, ref yOffset, rowHeight);
 
             // 5. Graphics Quality Dropdown
-            qualityDropdown = CreateLabeledDropdown(contentObj.transform, "QualityRow", LocalizationManager.GetText("lbl_graphics"), new string[] { "Low (낮음)", "Medium (보통)", "High (높음)", "Ultra (최고)" }, out qualityLabelText, ref yOffset, rowHeight);
+            qualityDropdown = CreateLabeledDropdown(contentObj.transform, "QualityRow", LocalizationManager.GetText("lbl_graphics"), new string[] { "Low", "Medium", "High", "Ultra" }, out qualityLabelText, ref yOffset, rowHeight);
 
             // 6. Fullscreen Toggle
             fullscreenToggle = CreateLabeledToggle(contentObj.transform, "FullscreenRow", LocalizationManager.GetText("lbl_fullscreen"), out fullscreenLabelText, ref yOffset, rowHeight);
 
             // 7. Language Dropdown
-            languageDropdown = CreateLabeledDropdown(contentObj.transform, "LanguageRow", LocalizationManager.GetText("lbl_language"), new string[] { "한국어 (Korean)", "English", "日本語 (Japanese)", "简体中文 (Chinese Simp)", "繁體中文 (Chinese Trad)" }, out languageLabelText, ref yOffset, rowHeight);
+            languageDropdown = CreateLabeledDropdown(contentObj.transform, "LanguageRow", LocalizationManager.GetText("lbl_language"), new string[] { "한국어", "English", "日本語", "简体中文", "繁體中文" }, out languageLabelText, ref yOffset, rowHeight);
 
             // Buttons Container at Bottom
             GameObject buttonRow = new GameObject("ButtonRow");
@@ -573,35 +573,47 @@ namespace CleanMarket.UI
             GameObject dropdownObj = new GameObject("Dropdown");
             dropdownObj.transform.SetParent(row.transform, false);
             RectTransform ddRect = dropdownObj.AddComponent<RectTransform>();
-            ddRect.anchorMin = new Vector2(0.58f, 0.1f);
-            ddRect.anchorMax = new Vector2(1.0f, 0.9f);
+            ddRect.anchorMin = new Vector2(0.58f, 0.05f);
+            ddRect.anchorMax = new Vector2(1.0f, 0.95f);
             ddRect.sizeDelta = Vector2.zero;
 
             Image ddImg = dropdownObj.AddComponent<Image>();
             ddImg.sprite = GetOrCreateRoundedSquareSprite();
             ddImg.type = Image.Type.Sliced;
-            ddImg.color = new Color(0.9f, 0.94f, 0.98f);
+            ddImg.color = new Color(0.92f, 0.94f, 0.98f);
 
             TMP_Dropdown dropdown = dropdownObj.AddComponent<TMP_Dropdown>();
 
-            // Caption Text
-            TextMeshProUGUI captionText = CreateText(dropdownObj.transform, "CaptionText", "", 15, TextAlignmentOptions.Center, new Color(0.2f, 0.2f, 0.3f));
+            // Caption Text (Selected Value Display)
+            TextMeshProUGUI captionText = CreateText(dropdownObj.transform, "CaptionText", "", 15, TextAlignmentOptions.Center, new Color(0.12f, 0.12f, 0.22f));
+            captionText.ApplyNotoSansFont();
+            captionText.fontStyle = FontStyles.Bold;
             dropdown.captionText = captionText;
 
-            // Template Panel
+            // Template Panel (Dropdown Popup Window)
             GameObject templateObj = new GameObject("Template");
             templateObj.transform.SetParent(dropdownObj.transform, false);
             RectTransform tRect = templateObj.AddComponent<RectTransform>();
             tRect.anchorMin = new Vector2(0, 0);
             tRect.anchorMax = new Vector2(1, 0);
             tRect.pivot = new Vector2(0.5f, 1);
-            tRect.sizeDelta = new Vector2(0, 160);
+            tRect.sizeDelta = new Vector2(0, 180);
+
             Image tImg = templateObj.AddComponent<Image>();
             tImg.sprite = GetOrCreateRoundedSquareSprite();
             tImg.type = Image.Type.Sliced;
-            tImg.color = new Color(0.96f, 0.96f, 0.98f);
+            tImg.color = new Color(0.98f, 0.98f, 1.0f);
+
+            // Pop-up Canvas & Raycaster to guarantee top-most rendering and clickability
+            Canvas popCanvas = templateObj.AddComponent<Canvas>();
+            popCanvas.overrideSorting = true;
+            popCanvas.sortingOrder = 300;
+            templateObj.AddComponent<GraphicRaycaster>();
 
             ScrollRect scrollRect = templateObj.AddComponent<ScrollRect>();
+            scrollRect.horizontal = false;
+            scrollRect.vertical = true;
+            scrollRect.movementType = ScrollRect.MovementType.Clamped;
 
             GameObject viewportObj = new GameObject("Viewport");
             viewportObj.transform.SetParent(templateObj.transform, false);
@@ -612,6 +624,7 @@ namespace CleanMarket.UI
             viewportObj.AddComponent<Mask>();
             Image vpImg = viewportObj.AddComponent<Image>();
             vpImg.sprite = GetOrCreateRoundedSquareSprite();
+            vpImg.color = Color.white;
 
             GameObject contentObj = new GameObject("Content");
             contentObj.transform.SetParent(viewportObj.transform, false);
@@ -619,7 +632,10 @@ namespace CleanMarket.UI
             cRect.anchorMin = new Vector2(0, 1);
             cRect.anchorMax = new Vector2(1, 1);
             cRect.pivot = new Vector2(0.5f, 1);
-            cRect.sizeDelta = new Vector2(0, 35);
+            cRect.sizeDelta = new Vector2(0, 40);
+
+            scrollRect.content = cRect;
+            scrollRect.viewport = vpRect;
 
             // Item Template
             GameObject itemObj = new GameObject("Item");
@@ -627,19 +643,37 @@ namespace CleanMarket.UI
             RectTransform itemRect = itemObj.AddComponent<RectTransform>();
             itemRect.anchorMin = new Vector2(0, 0.5f);
             itemRect.anchorMax = new Vector2(1, 0.5f);
-            itemRect.sizeDelta = new Vector2(0, 35);
+            itemRect.sizeDelta = new Vector2(0, 40);
 
             Toggle itemToggle = itemObj.AddComponent<Toggle>();
+
             GameObject itemBgObj = new GameObject("Item Background");
             itemBgObj.transform.SetParent(itemObj.transform, false);
             RectTransform itemBgRect = itemBgObj.AddComponent<RectTransform>();
             itemBgRect.anchorMin = Vector2.zero;
             itemBgRect.anchorMax = Vector2.one;
+            itemBgRect.sizeDelta = Vector2.zero;
             Image itemBgImg = itemBgObj.AddComponent<Image>();
-            itemBgImg.color = new Color(0.85f, 0.9f, 0.96f);
+            itemBgImg.sprite = GetOrCreateRoundedSquareSprite();
+            itemBgImg.type = Image.Type.Sliced;
+            itemBgImg.color = new Color(0.9f, 0.94f, 0.98f);
             itemToggle.targetGraphic = itemBgImg;
 
-            TextMeshProUGUI itemText = CreateText(itemObj.transform, "Item Label", "Option", 14, TextAlignmentOptions.Center, new Color(0.2f, 0.2f, 0.3f));
+            // Item Label (Dark solid text with NotoSans font)
+            GameObject itemTextObj = new GameObject("Item Label");
+            itemTextObj.transform.SetParent(itemObj.transform, false);
+            RectTransform itemTextRect = itemTextObj.AddComponent<RectTransform>();
+            itemTextRect.anchorMin = Vector2.zero;
+            itemTextRect.anchorMax = Vector2.one;
+            itemTextRect.sizeDelta = Vector2.zero;
+
+            TextMeshProUGUI itemText = itemTextObj.AddComponent<TextMeshProUGUI>();
+            itemText.ApplyNotoSansFont();
+            itemText.text = "Option";
+            itemText.fontSize = 15;
+            itemText.alignment = TextAlignmentOptions.Center;
+            itemText.color = new Color(0.12f, 0.12f, 0.22f, 1.0f);
+            itemText.enableWordWrapping = false;
 
             dropdown.template = tRect;
             dropdown.itemText = itemText;

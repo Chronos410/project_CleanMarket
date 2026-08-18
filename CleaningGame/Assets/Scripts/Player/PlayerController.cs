@@ -98,9 +98,15 @@ namespace CleanMarket.Player
 
         private void Update()
         {
-            // Toggle menu on ESC key press
+            // Toggle menu or close sub-menus on ESC key press
             if (Input.GetKeyDown(KeyCode.Escape))
             {
+                if (CleanMarket.UI.UpgradeUI.Instance != null && CleanMarket.UI.UpgradeUI.Instance.IsOpen)
+                {
+                    CleanMarket.UI.UpgradeUI.Instance.CloseUI();
+                    return;
+                }
+
                 if (CleanMarket.UI.PauseSettingsUI.Instance != null)
                 {
                     CleanMarket.UI.PauseSettingsUI.Instance.ToggleUI();

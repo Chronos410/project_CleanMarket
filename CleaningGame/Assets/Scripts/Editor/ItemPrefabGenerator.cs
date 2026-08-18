@@ -23,41 +23,41 @@ namespace CleanMarket.EditorTools
             var itemsToBuild = new (string sourcePath, string key, string name, string cat, Color color)[]
             {
                 // Beverages
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Cola.prefab", "Cola", "콜라 (Cola)", "Beverage", new Color(0.85f, 0.15f, 0.15f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Bottle.prefab", "Bottle", "생수병 (Water Bottle)", "Beverage", new Color(0.3f, 0.7f, 1.0f)),
-                ("Assets/LowPolyFoodPackFREE/Prefab/SM_Milk_1.1.prefab", "Milk", "우유 (Milk)", "Beverage", new Color(0.95f, 0.95f, 1.0f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/CoffeeCup.prefab", "CoffeeCup", "커피잔 (Coffee Cup)", "Beverage", new Color(0.45f, 0.3f, 0.2f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Cola.prefab", "Cola", "콜라", "Beverage", new Color(0.85f, 0.15f, 0.15f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Bottle.prefab", "Bottle", "생수병", "Beverage", new Color(0.3f, 0.7f, 1.0f)),
+                ("Assets/LowPolyFoodPackFREE/Prefab/SM_Milk_1.1.prefab", "Milk", "우유", "Beverage", new Color(0.95f, 0.95f, 1.0f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/CoffeeCup.prefab", "CoffeeCup", "커피잔", "Beverage", new Color(0.45f, 0.3f, 0.2f)),
 
                 // Bakery
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Bread.prefab", "Bread", "식빵 (Bread)", "Bakery", new Color(0.9f, 0.75f, 0.45f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Donut_01.prefab", "Donut", "도넛 (Donut)", "Bakery", new Color(0.98f, 0.6f, 0.8f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Burger.prefab", "Burger", "햄버거 (Burger)", "Bakery", new Color(0.8f, 0.5f, 0.2f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Cake.prefab", "Cake", "조각 케이크 (Cake)", "Bakery", new Color(0.95f, 0.7f, 0.75f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Cupcake.prefab", "Cupcake", "컵케이크 (Cupcake)", "Bakery", new Color(0.9f, 0.6f, 0.7f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Cookie_01.prefab", "Cookie", "쿠키 (Cookie)", "Bakery", new Color(0.85f, 0.6f, 0.35f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Sandwich.prefab", "Sandwich", "샌드위치 (Sandwich)", "Bakery", new Color(0.8f, 0.75f, 0.4f)),
-                ("Assets/LowPolyFoodPackFREE/Prefab/SM_Pie_2.prefab", "Pie", "파이 (Pie)", "Bakery", new Color(0.88f, 0.65f, 0.3f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Bread.prefab", "Bread", "식빵", "Bakery", new Color(0.9f, 0.75f, 0.45f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Donut_01.prefab", "Donut", "도넛", "Bakery", new Color(0.98f, 0.6f, 0.8f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Burger.prefab", "Burger", "햄버거", "Bakery", new Color(0.8f, 0.5f, 0.2f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Cake.prefab", "Cake", "조각 케이크", "Bakery", new Color(0.95f, 0.7f, 0.75f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Cupcake.prefab", "Cupcake", "컵케이크", "Bakery", new Color(0.9f, 0.6f, 0.7f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Cookie_01.prefab", "Cookie", "쿠키", "Bakery", new Color(0.85f, 0.6f, 0.35f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Sandwich.prefab", "Sandwich", "샌드위치", "Bakery", new Color(0.8f, 0.75f, 0.4f)),
+                ("Assets/LowPolyFoodPackFREE/Prefab/SM_Pie_2.prefab", "Pie", "파이", "Bakery", new Color(0.88f, 0.65f, 0.3f)),
 
                 // Snacks & Food
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Chocolate.prefab", "Chocolate", "초콜릿 (Chocolate)", "Snack", new Color(0.35f, 0.2f, 0.15f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Cheese.prefab", "Cheese", "치즈 (Cheese)", "Snack", new Color(1.0f, 0.85f, 0.2f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Pizza_01.prefab", "Pizza", "피자 (Pizza)", "Snack", new Color(0.95f, 0.5f, 0.2f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Ketchup.prefab", "Ketchup", "케첩 (Ketchup)", "Snack", new Color(0.85f, 0.1f, 0.1f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Mustard.prefab", "Mustard", "머스타드 (Mustard)", "Snack", new Color(0.95f, 0.8f, 0.1f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Sausage.prefab", "Sausage", "소세지 (Sausage)", "Snack", new Color(0.75f, 0.3f, 0.25f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Steak_01.prefab", "Steak", "스테이크 (Steak)", "Snack", new Color(0.55f, 0.25f, 0.2f)),
-                ("Assets/LowPolyFoodPackFREE/Prefab/SM_Candy_3.prefab", "Candy", "막대사탕 (Candy)", "Snack", new Color(0.98f, 0.4f, 0.6f)),
-                ("Assets/LowPolyFoodPackFREE/Prefab/SM_Yogurt_2.4.prefab", "Yogurt", "요거트 (Yogurt)", "Snack", new Color(0.95f, 0.95f, 1.0f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Chocolate.prefab", "Chocolate", "초콜릿", "Snack", new Color(0.35f, 0.2f, 0.15f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Cheese.prefab", "Cheese", "치즈", "Snack", new Color(1.0f, 0.85f, 0.2f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Pizza_01.prefab", "Pizza", "피자", "Snack", new Color(0.95f, 0.5f, 0.2f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Ketchup.prefab", "Ketchup", "케첩", "Snack", new Color(0.85f, 0.1f, 0.1f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Mustard.prefab", "Mustard", "머스타드", "Snack", new Color(0.95f, 0.8f, 0.1f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Sausage.prefab", "Sausage", "소세지", "Snack", new Color(0.75f, 0.3f, 0.25f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Steak_01.prefab", "Steak", "스테이크", "Snack", new Color(0.55f, 0.25f, 0.2f)),
+                ("Assets/LowPolyFoodPackFREE/Prefab/SM_Candy_3.prefab", "Candy", "막대사탕", "Snack", new Color(0.98f, 0.4f, 0.6f)),
+                ("Assets/LowPolyFoodPackFREE/Prefab/SM_Yogurt_2.4.prefab", "Yogurt", "요거트", "Snack", new Color(0.95f, 0.95f, 1.0f)),
 
                 // Fruits & Vegetables
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Apple.prefab", "Apple", "사과 (Apple)", "Fruit", new Color(0.95f, 0.2f, 0.2f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Banana.prefab", "Banana", "바나나 (Banana)", "Fruit", new Color(1.0f, 0.9f, 0.2f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Orange.prefab", "Orange", "오렌지 (Orange)", "Fruit", new Color(1.0f, 0.55f, 0.1f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Watermelon_01.prefab", "Watermelon", "수박 (Watermelon)", "Fruit", new Color(0.2f, 0.65f, 0.3f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Carrot.prefab", "Carrot", "당근 (Carrot)", "Fruit", new Color(0.98f, 0.5f, 0.1f)),
-                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Potato.prefab", "Potato", "감자 (Potato)", "Fruit", new Color(0.75f, 0.6f, 0.4f)),
-                ("Assets/LowPolyFoodPackFREE/Prefab/SM_Tomato_1.1.prefab", "Tomato", "토마토 (Tomato)", "Fruit", new Color(0.9f, 0.2f, 0.15f)),
-                ("Assets/LowPolyFoodPackFREE/Prefab/SM_Pear_1.1.prefab", "Pear", "서양배 (Pear)", "Fruit", new Color(0.7f, 0.85f, 0.3f))
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Apple.prefab", "Apple", "사과", "Fruit", new Color(0.95f, 0.2f, 0.2f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Banana.prefab", "Banana", "바나나", "Fruit", new Color(1.0f, 0.9f, 0.2f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Orange.prefab", "Orange", "오렌지", "Fruit", new Color(1.0f, 0.55f, 0.1f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Watermelon_01.prefab", "Watermelon", "수박", "Fruit", new Color(0.2f, 0.65f, 0.3f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Carrot.prefab", "Carrot", "당근", "Fruit", new Color(0.98f, 0.5f, 0.1f)),
+                ("Assets/LowPolyInterior/Prefabs/KitchenObjects/Potato.prefab", "Potato", "감자", "Fruit", new Color(0.75f, 0.6f, 0.4f)),
+                ("Assets/LowPolyFoodPackFREE/Prefab/SM_Tomato_1.1.prefab", "Tomato", "토마토", "Fruit", new Color(0.9f, 0.2f, 0.15f)),
+                ("Assets/LowPolyFoodPackFREE/Prefab/SM_Pear_1.1.prefab", "Pear", "서양배", "Fruit", new Color(0.7f, 0.85f, 0.3f))
             };
 
             int count = 0;

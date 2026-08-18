@@ -1,0 +1,42 @@
+Key,Korean,English,Japanese,ChineseSimplified,ChineseTraditional
+title_main,슈퍼마켓 청소부,Supermarket Cleaner,スーパー掃除員,超市清洁员,超市清潔員
+title_sub,CleanMarket Simulator v1.0,CleanMarket Simulator v1.0,CleanMarket Simulator v1.0,CleanMarket Simulator v1.0,CleanMarket Simulator v1.0
+title_game_name,클린 마켓,Clean Market,クリーンマーケット,清洁超市,清潔超市
+settings_title,게임 설정,Game Settings,ゲーム設定,游戏设置,遊戲設定
+btn_start,게임 시작,Start Game,ゲーム開始,开始游戏,開始遊戲
+btn_settings,게임 설정,Settings,設定,游戏设置,遊戲設定
+btn_quit,게임 종료,Quit Game,ゲーム終了,退出游戏,退出遊戲
+btn_resume,게임으로 돌아가기,Resume Game,ゲームに戻る,返回游戏,返回遊戲
+btn_close,닫기,Close,閉じる,关闭,關閉
+lbl_sensitivity,마우스 감도,Mouse Sensitivity,マウス感度,鼠标灵敏度,鼠標靈敏度
+lbl_master_vol,전체 음량,Master Volume,主音量,主音量,主音量
+lbl_sfx_vol,효과음 음량,SFX Volume,効果音,音效音量,音效音量
+lbl_bgm_vol,배경음 음량,BGM Volume,BGM音量,背景音乐,背景音樂
+lbl_graphics,그래픽 품질,Graphics Quality,グラフィックス,画质,畫質
+lbl_fullscreen,전체 화면,Fullscreen,全画面,全屏,全螢幕
+lbl_language,언어,Language,言語,语言,語言
+settings_controls,조작 방법,Controls,操作方法,操作说明,操作說明
+settings_control_move,WASD : 이동,WASD : Move,WASD : 移動,WASD : 移动,WASD : 移動
+settings_control_look,마우스 : 시점 회전,Mouse : Look,Mouse : 視点移動,鼠标 : 视角旋转,鼠標 : 視角旋轉
+settings_control_interact,E : 물건 줍기 / 내려놓기 / 카운터 이용,E : Pick Up / Drop / Cashier,E : 拾う / 置く / カウンター利用,E : 拾取 / 放下 / 使用柜台,E : 拾取 / 放下 / 사용櫃台
+settings_control_throw,마우스 좌클릭 : 물건 진열 / 던지기,Left Click : Place / Throw,Left Click : 陳列 / 投げる,鼠标左键 : 上架 / 投掷,鼠標左鍵 : 上架 / 投擲
+settings_control_beacon,Q : 전체 물건 위치 표시 빔 켜기/끄기,Q : Toggle Item Beacons,Q : アイテム位置ビーコン切替,Q : 切换物品位置光束,Q : 切換物品位置光束
+hud_organized,정리한 물건: {0}개,Organized: {0} Items,整理したアイテム: {0}個,已整理物品: {0}件,已整理物品: {0}件
+hud_points,보유 포인트: <color=#FFD54F>{0}</color> PT,Points: <color=#FFD54F>{0}</color> PT,保有ポイント: <color=#FFD54F>{0}</color> PT,当前积分: <color=#FFD54F>{0}</color> PT,當前積分: <color=#FFD54F>{0}</color> PT
+hud_banner,20개 정리 완료! (+{0} PT),20 Items Organized! (+{0} PT),20個整理完了！ (+{0} PT),完成20件整理！ (+{0} PT),完成20件整理！ (+{0} PT)
+cashier_prompt,[E] 업그레이드 카운터 이용하기 ({0}),[E] Use Upgrade Counter ({0}),[E] アップグレードカウンターを利用 ({0}),[E] 使用升级柜台 ({0}),[E] 使用升級櫃台 ({0})
+upgrade_window_title,슈퍼마켓 장비 & 능력 업그레이드,Equipment & Ability Upgrades,設備＆能力アップグレード,超市装备与能力升级,超市裝備與能力升級
+upgrade_carry_title,물건 소지 수량,Carry Capacity,所持容量,携带容量,攜帶容量
+upgrade_carry_status,현재 {0}개  ->  다음 레벨: {1}개,Current: {0}  ->  Next Level: {1},現在 {0}個  ->  次回レベル: {1}個,当前 {0}件  ->  下一级: {1}件,當前 {0}件  ->  下一級: {1}件
+upgrade_carry_max,현재 {0}개 (최고 레벨),Current: {0} (Max Level),現在 {0}個 (最大レベル),当前 {0}件 (已达最高级),當前 {0}件 (已達最高級)
+upgrade_magnet_title,선반 자석 효과,Shelf Magnet Attraction,棚マグネット効果,货架磁吸效果,貨架磁吸效果
+upgrade_magnet_status,현재 {0}  ->  다음 레벨: {1},Current: {0}  ->  Next Level: {1},現在 {0}  ->  次回レベル: {1},当前 {0}  ->  다음 레벨: {1},當前 {0}  ->  다음 레벨: {1}
+upgrade_magnet_max,현재 {0}m (최고 레벨),Current: {0}m (Max Level),現在 {0}m (最大レベル),当前 {0}m (已达最高级),當前 {0}m (已達最高級)
+upgrade_throw_title,던지기 힘 강화,Throw Power Multiplier,投擲パワー強化,投掷力量强化,投擲力量強化
+upgrade_throw_status,현재 {0}  ->  다음 레벨: {1},Current: {0}  ->  Next Level: {1},現在 {0}  ->  次回レベル: {1},当前 {0}  ->  다음 레벨: {1},當前 {0}  ->  다음 레벨: {1}
+upgrade_throw_max,현재 {0} (최고 레벨),Current: {0} (Max Level),現在 {0} (最大レベル),当前 {0} (已达最高级),當前 {0} (已達最高級)
+prompt_pickup,[E] 아이템 줍기 ({0}),[E] Pick Up ({0}),[E] アイテム을拾う ({0}),[E] 拾取物品 ({0}),[E] 拾取物品 ({0})
+prompt_pickup_extra,[E] 아이템 추가 줍기 ({0}) [{1}/{2}],[E] Pick Up Extra ({0}) [{1}/{2}],[E] 追加で拾う ({0}) [{1}/{2}],[E] 额外拾取 ({0}) [{1}/{2}],[E] 額外拾取 ({0}) [{1}/{2}]
+prompt_place_shelf,[마우스 좌클릭] {0} 진열대에 배치 ({1}/{2})  /  [E] 내려놓기\n({3}){4},[Left Click] Place on {0} Shelf ({1}/{2})  /  [E] Drop\n({3}){4},[左クリック] {0} 棚に配置 ({1}/{2})  /  [E] 置く\n({3}){4},[鼠标左键] 放入 {0} 货架 ({1}/{2})  /  [E] 放下\n({3}){4},[鼠標左鍵] 放入 {0} 貨架 ({1}/{2})  /  [E] 放下\n({3}){4}
+prompt_drop_throw,[마우스 좌클릭] 던지기  /  [E] 내려놓기\n({0}){1},[Left Click] Throw  /  [E] Drop\n({0}){1},[左クリック] 投げる  /  [E] 置く\n({0}){1},[鼠标左键] 投掷  /  [E] 放下\n({0}){1},[鼠標左鍵] 投擲  /  [E] 放下\n({0}){1}
+prompt_invalid_shelf,[{0}] 전용 진열대입니다! (진열 불가),This shelf is exclusively for [{0}]!,[{0}] 専用棚です！ (配置不可),这是 [{0}] 专用货架！ (无法放置),這是 [{0}] 專用貨架！ (無法放置)
