@@ -3,19 +3,90 @@ using UnityEngine;
 
 namespace CleanMarket.Items
 {
+    [RequireComponent(typeof(BoxCollider))]
     public class ItemScatterSpawner : MonoBehaviour
     {
-        [Header("Scatter Zone Area")]
-        [SerializeField] private Vector3 spawnCenter = new Vector3(0f, 0.4f, 2.5f);
-        [SerializeField] private Vector3 spawnAreaSize = new Vector3(40.0f, 0.5f, 18.0f);
+        [Header("Spawn Zone (BoxCollider)")]
+        [Tooltip("Primary BoxCollider for visual spawn zone editing in Scene View")]
+        [SerializeField] private BoxCollider primarySpawnZone;
+
+        [Tooltip("Optional list of multiple BoxColliders for multi-zone spawning")]
+        [SerializeField] private List<BoxCollider> spawnZones = new List<BoxCollider>();
 
         [Header("Item Pool Settings")]
         [SerializeField] private List<GameObject> itemPrefabs = new List<GameObject>();
         [SerializeField] private int quantityPerItemType = 20; // 20 of each item type
         [SerializeField] private bool autoSpawnOnStart = false;
 
-        public Vector3 SpawnCenter => spawnCenter;
-        public Vector3 SpawnAreaSize => spawnAreaSize;
+        [Header("Clustering Settings (Pure Random Organic Piles)")]
+        [Tooltip("Number of random cluster focal points across spawn zones")]
+        [SerializeField] private int clusterCount = 12;
+        [Tooltip("Max radial dispersion distance from cluster center")]
+        [SerializeField] private float maxClusterRadius = 3.2f;
+
+        [Tooltip("Percentage of items (0.0 ~ 1.0) that scatter individually into empty open spaces as stray items")]
+        [Range(0.0f, 0.4f)]
+        [SerializeField] private float strayItemRatio = 0.15f; // 15% stray items scattered in open spaces
+
+        private void Reset()
+        {
+            SetupDefaultBoxCollider();
+        }
+
+        private void Awake()
+        {
+            SetupDefaultBoxCollider();
+        }
+
+        private void SetupDefaultBoxCollider()
+        {
+            // Set ItemScatterSpawner GameObject to Layer 2 (Ignore Raycast) so it never blocks player interaction raycasts!
+            gameObject.layer = 2;
+
+            if (primarySpawnZone == null)
+            {
+                primarySpawnZone = GetComponent<BoxCollider>();
+            }
+
+            if (primarySpawnZone == null)
+            {
+                primarySpawnZone = gameObject.AddComponent<BoxCollider>();
+            }
+
+            if (primarySpawnZone != null)
+            {
+                primarySpawnZone.gameObject.layer = 2;
+                primarySpawnZone.isTrigger = true;
+                if (primarySpawnZone.size == Vector3.one)
+                {
+                    primarySpawnZone.center = new Vector3(0f, 0.4f, 2.5f);
+                    primarySpawnZone.size = new Vector3(40.0f, 1.0f, 18.0f);
+                }
+            }
+        }
+
+        public List<BoxCollider> GetActiveSpawnZones()
+        {
+            List<BoxCollider> activeList = new List<BoxCollider>();
+            if (spawnZones != null)
+            {
+                foreach (var col in spawnZones)
+                {
+                    if (col != null && col.enabled) activeList.Add(col);
+                }
+            }
+
+            if (activeList.Count == 0)
+            {
+                if (primarySpawnZone == null) primarySpawnZone = GetComponent<BoxCollider>();
+                if (primarySpawnZone != null && primarySpawnZone.enabled)
+                {
+                    activeList.Add(primarySpawnZone);
+                }
+            }
+
+            return activeList;
+        }
 
         private void Start()
         {
@@ -31,6 +102,13 @@ namespace CleanMarket.Items
             if (itemPrefabs == null || itemPrefabs.Count == 0)
             {
                 Debug.LogWarning("No item prefabs assigned to ItemScatterSpawner!");
+                return;
+            }
+
+            List<BoxCollider> activeZones = GetActiveSpawnZones();
+            if (activeZones.Count == 0)
+            {
+                Debug.LogWarning("No active BoxCollider spawn zone found on ItemScatterSpawner!");
                 return;
             }
 
@@ -54,41 +132,95 @@ namespace CleanMarket.Items
                 spawnPool[randomIndex] = temp;
             }
 
-            // 3. Scatter all shuffled items STRICTLY ON THE OPEN GROUND FLOOR (No Shelves / Furniture)
-            float halfX = spawnAreaSize.x * 0.5f;
-            float halfZ = spawnAreaSize.z * 0.5f;
+            // 3. Generate random cluster focal points across active spawn zones
+            List<Vector3> clusterCenters = new List<Vector3>();
+            int numClusters = Mathf.Max(1, clusterCount);
+            for (int c = 0; c < numClusters; c++)
+            {
+                BoxCollider zone = activeZones[Random.Range(0, activeZones.Count)];
+                float rx = Random.Range(-zone.size.x * 0.42f, zone.size.x * 0.42f);
+                float rz = Random.Range(-zone.size.z * 0.42f, zone.size.z * 0.42f);
+                Vector3 localPoint = zone.center + new Vector3(rx, 0f, rz);
+                clusterCenters.Add(zone.transform.TransformPoint(localPoint));
+            }
 
+            // 4. Scatter items using Hybrid Clustered + Stray Open Space Distribution
             int count = 0;
+            int strayCount = 0;
+            int clusterItemCount = 0;
+
             foreach (var prefab in spawnPool)
             {
-                Vector3 finalSpawnPos = spawnCenter;
+                bool isStray = (Random.value < strayItemRatio);
+                Vector3 finalSpawnPos = Vector3.zero;
                 bool foundFloor = false;
 
-                // Try up to 30 random raycast attempts per item to find open ground floor space
-                for (int attempt = 0; attempt < 30; attempt++)
+                if (isStray)
                 {
-                    float randX = Random.Range(-halfX, halfX);
-                    float randZ = Random.Range(-halfZ, halfZ);
-                    Vector3 testPos = new Vector3(spawnCenter.x + randX, 4.0f, spawnCenter.z + randZ);
-
-                    if (Physics.Raycast(testPos, Vector3.down, out RaycastHit hit, 10.0f))
+                    // Stray Item Mode: Pick uniform random point across BoxCollider empty spaces
+                    strayCount++;
+                    BoxCollider zone = activeZones[Random.Range(0, activeZones.Count)];
+                    for (int attempt = 0; attempt < 30; attempt++)
                     {
-                        // MUST hit the Floor/Ground object, NOT a shelf, backboard, or furniture!
-                        if (hit.collider != null && (hit.collider.name == "Floor" || hit.collider.name == "Ground"))
+                        float rx = Random.Range(-zone.size.x * 0.5f, zone.size.x * 0.5f);
+                        float rz = Random.Range(-zone.size.z * 0.5f, zone.size.z * 0.5f);
+                        Vector3 localPoint = zone.center + new Vector3(rx, zone.size.y * 0.5f, rz);
+                        Vector3 testRayOrigin = zone.transform.TransformPoint(localPoint);
+
+                        if (Physics.Raycast(testRayOrigin, Vector3.down, out RaycastHit hit, 10.0f))
                         {
-                            finalSpawnPos = hit.point + Vector3.up * 0.15f;
-                            foundFloor = true;
-                            break;
+                            if (hit.collider != null && (hit.collider.name == "Floor" || hit.collider.name == "Ground" || hit.collider.name.StartsWith("Floor_")))
+                            {
+                                finalSpawnPos = hit.point + Vector3.up * 0.15f;
+                                foundFloor = true;
+                                break;
+                            }
                         }
                     }
-                }
 
-                if (!foundFloor)
+                    if (!foundFloor)
+                    {
+                        float rx = Random.Range(-zone.size.x * 0.5f, zone.size.x * 0.5f);
+                        float rz = Random.Range(-zone.size.z * 0.5f, zone.size.z * 0.5f);
+                        Vector3 localPoint = zone.center + new Vector3(rx, 0f, rz);
+                        finalSpawnPos = zone.transform.TransformPoint(localPoint);
+                        finalSpawnPos.y = 0.15f;
+                    }
+                }
+                else
                 {
-                    // Fallback to floor Y = 0 if raycast missed
-                    float fallbackX = Random.Range(-halfX, halfX);
-                    float fallbackZ = Random.Range(-halfZ, halfZ);
-                    finalSpawnPos = new Vector3(spawnCenter.x + fallbackX, 0.15f, spawnCenter.z + fallbackZ);
+                    // Clustered Pile Mode: Pick random cluster center + radial falloff
+                    clusterItemCount++;
+                    Vector3 chosenClusterCenter = clusterCenters[Random.Range(0, clusterCenters.Count)];
+                    for (int attempt = 0; attempt < 30; attempt++)
+                    {
+                        float u = Random.value;
+                        float dist = u * u * maxClusterRadius;
+                        float angle = Random.Range(0f, Mathf.PI * 2f);
+
+                        Vector3 offset = new Vector3(Mathf.Cos(angle) * dist, 0f, Mathf.Sin(angle) * dist);
+                        Vector3 testRayOrigin = chosenClusterCenter + offset + Vector3.up * 4.0f;
+
+                        if (Physics.Raycast(testRayOrigin, Vector3.down, out RaycastHit hit, 10.0f))
+                        {
+                            if (hit.collider != null && (hit.collider.name == "Floor" || hit.collider.name == "Ground" || hit.collider.name.StartsWith("Floor_")))
+                            {
+                                finalSpawnPos = hit.point + Vector3.up * 0.15f;
+                                foundFloor = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (!foundFloor)
+                    {
+                        float u = Random.value;
+                        float dist = u * maxClusterRadius;
+                        float angle = Random.Range(0f, Mathf.PI * 2f);
+                        Vector3 offset = new Vector3(Mathf.Cos(angle) * dist, 0f, Mathf.Sin(angle) * dist);
+                        finalSpawnPos = chosenClusterCenter + offset;
+                        finalSpawnPos.y = 0.15f;
+                    }
                 }
 
                 Quaternion randRot = Quaternion.Euler(Random.Range(0f, 360f), Random.Range(0f, 360f), Random.Range(0f, 360f));
@@ -96,7 +228,6 @@ namespace CleanMarket.Items
                 GameObject spawnedObj = Instantiate(prefab, finalSpawnPos, randRot);
                 spawnedObj.name = $"{prefab.name}_{count + 1}";
 
-                // Give small random physics impulse for natural tumbling mess on the floor
                 Rigidbody rb = spawnedObj.GetComponent<Rigidbody>();
                 if (rb != null)
                 {
@@ -107,16 +238,21 @@ namespace CleanMarket.Items
                 count++;
             }
 
-            Debug.Log($"Successfully scattered {count} items strictly on open ground floor (avoiding shelves and furniture)!");
+            Debug.Log($"Successfully scattered {count} items! ({clusterItemCount} in {numClusters} piles + {strayCount} stray items in open spaces)");
         }
 
         private void OnDrawGizmosSelected()
         {
-            // Draw cyan scatter zone box in Editor Scene View
-            Gizmos.color = new Color(0.2f, 0.9f, 0.9f, 0.4f);
-            Gizmos.DrawCube(spawnCenter, spawnAreaSize);
-            Gizmos.color = new Color(0.2f, 0.9f, 0.9f, 1.0f);
-            Gizmos.DrawWireCube(spawnCenter, spawnAreaSize);
+            List<BoxCollider> activeZones = GetActiveSpawnZones();
+            foreach (var zone in activeZones)
+            {
+                if (zone == null) continue;
+                Gizmos.matrix = zone.transform.localToWorldMatrix;
+                Gizmos.color = new Color(0.2f, 0.9f, 0.9f, 0.35f);
+                Gizmos.DrawCube(zone.center, zone.size);
+                Gizmos.color = new Color(0.2f, 0.9f, 0.9f, 0.9f);
+                Gizmos.DrawWireCube(zone.center, zone.size);
+            }
         }
     }
 }

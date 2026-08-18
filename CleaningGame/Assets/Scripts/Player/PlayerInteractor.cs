@@ -41,6 +41,12 @@ namespace CleanMarket.Player
                 return;
             }
 
+            // Q Key: Toggle Item Beacon Highlight for all unplaced items across supermarket!
+            if (Input.GetKeyDown(KeyCode.Q))
+            {
+                CleanableItem.ToggleGlobalItemBeacons();
+            }
+
             if (heldItem == null)
             {
                 CheckForInteractables();
@@ -117,7 +123,7 @@ namespace CleanMarket.Player
         private void CheckForInteractables()
         {
             Ray ray = new Ray(mainCamera.transform.position, mainCamera.transform.forward);
-            if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, interactLayer))
+            if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, interactLayer, QueryTriggerInteraction.Ignore))
             {
                 // Check for item (ignore if already placed on a shelf)
                 CleanableItem item = hit.collider.GetComponentInParent<CleanableItem>();
@@ -132,7 +138,7 @@ namespace CleanMarket.Player
 
                     if (InGameHUD.Instance != null)
                     {
-                        InGameHUD.Instance.SetPrompt($"[E] 상자 줍기 ({targetItem.ItemName})", true);
+                        InGameHUD.Instance.SetPrompt($"[E] 아이템 줍기 ({targetItem.ItemName})", true);
                     }
                     return;
                 }
@@ -148,7 +154,7 @@ namespace CleanMarket.Player
         private void CheckForTierPlacement()
         {
             Ray ray = new Ray(mainCamera.transform.position, mainCamera.transform.forward);
-            if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, interactLayer))
+            if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, interactLayer, QueryTriggerInteraction.Ignore))
             {
                 StorageShelfTier tier = hit.collider.GetComponentInParent<StorageShelfTier>();
                 if (tier != null && tier.HasAvailableSlot())

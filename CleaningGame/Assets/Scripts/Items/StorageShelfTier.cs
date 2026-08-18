@@ -225,23 +225,39 @@ namespace CleanMarket.Items
         {
             slotTransforms.Clear();
 
-            // Destroy old slot group if any
-            Transform oldGroup = transform.Find("SlotsGroup");
-            if (oldGroup != null) DestroyImmediate(oldGroup.gameObject);
+            Transform shelfRoot = transform.parent != null ? transform.parent : transform;
+            string groupName = $"{name}_SlotsGroup";
 
-            GameObject slotGroup = new GameObject("SlotsGroup");
-            Transform parentHolder = transform.parent != null ? transform.parent : transform;
-            slotGroup.transform.SetParent(parentHolder, true);
+            // Destroy old slot group on shelf root if any
+            Transform oldGroupOnRoot = shelfRoot.Find(groupName);
+            if (oldGroupOnRoot != null)
+            {
+                if (Application.isPlaying) Destroy(oldGroupOnRoot.gameObject);
+                else DestroyImmediate(oldGroupOnRoot.gameObject);
+            }
 
-            // Generate 20 slots inside 5.0m width & 0.7m depth
+            // Destroy old stray slot group on tier board if any
+            Transform oldGroupOnTier = transform.Find("SlotsGroup");
+            if (oldGroupOnTier != null)
+            {
+                if (Application.isPlaying) Destroy(oldGroupOnTier.gameObject);
+                else DestroyImmediate(oldGroupOnTier.gameObject);
+            }
+
+            GameObject slotGroup = new GameObject(groupName);
+            slotGroup.transform.SetParent(shelfRoot, false);
+            slotGroup.transform.localPosition = Vector3.zero;
+            slotGroup.transform.localRotation = Quaternion.identity;
+            slotGroup.transform.localScale = Vector3.one;
+
+            // Generate 20 slots inside 5.0m width & 0.7m depth relative to unscaled shelf root space
             int cols = 10;
             int rows = 2;
-            float startX = -(widthMeters * 0.5f) + 0.3f;
-            float spacingX = (widthMeters - 0.6f) / (cols - 1);
-            float[] zRows = new float[] { -0.16f, 0.16f };
+            float startLocalX = -2.2f;
+            float spacingLocalX = 4.4f / (cols - 1);
+            float[] zRows = new float[] { -0.175f, 0.175f };
 
-            Vector3 boardPos = transform.position;
-            float boardTopY = boardPos.y + 0.14f;
+            float boardTopY = transform.localPosition.y + 0.05f;
 
             int slotIndex = 0;
             for (int r = 0; r < rows; r++)
@@ -253,10 +269,9 @@ namespace CleanMarket.Items
                     GameObject slotObj = new GameObject($"Slot_{slotIndex}");
                     slotObj.transform.SetParent(slotGroup.transform, false);
 
-                    float x = boardPos.x + (startX + c * spacingX);
-                    float z = boardPos.z + zRows[r];
-                    slotObj.transform.position = new Vector3(x, boardTopY, z);
-                    slotObj.transform.rotation = transform.rotation;
+                    Vector3 slotLocalToShelf = new Vector3(startLocalX + c * spacingLocalX, boardTopY, zRows[r]);
+                    slotObj.transform.localPosition = slotLocalToShelf;
+                    slotObj.transform.localRotation = Quaternion.identity;
                     slotObj.transform.localScale = Vector3.one;
 
                     slotTransforms.Add(slotObj.transform);
