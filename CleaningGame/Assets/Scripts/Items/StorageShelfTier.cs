@@ -204,20 +204,21 @@ namespace CleanMarket.Items
 
         public void SetupProductIndicator(GameObject samplePrefab = null)
         {
-            if (indicator == null)
+            // Destroy existing indicators on this tier if any
+            ShelfProductIndicator[] existingInds = GetComponentsInChildren<ShelfProductIndicator>(true);
+            foreach (var oldInd in existingInds)
             {
-                indicator = GetComponentInChildren<ShelfProductIndicator>();
-                if (indicator == null)
-                {
-                    GameObject indObj = new GameObject("ShelfProductIndicator");
-                    Transform parentHolder = transform.parent != null ? transform.parent : transform;
-                    indObj.transform.SetParent(parentHolder, true);
-                    indObj.transform.position = transform.position;
-                    indicator = indObj.AddComponent<ShelfProductIndicator>();
-                }
+                if (oldInd != null) DestroyImmediate(oldInd.gameObject);
             }
+            indicator = null;
 
-            indicator.SetupIndicator(allowedItemKey, AllowedItemName, transform.position, samplePrefab);
+            Transform shelfRoot = transform.parent != null ? transform.parent : transform;
+
+            GameObject indObj = new GameObject("ShelfProductIndicator");
+            indObj.transform.SetParent(shelfRoot, false);
+            indicator = indObj.AddComponent<ShelfProductIndicator>();
+
+            indicator.SetupIndicator(allowedItemKey, AllowedItemName, transform, samplePrefab);
         }
 
         private void Generate20Slots()

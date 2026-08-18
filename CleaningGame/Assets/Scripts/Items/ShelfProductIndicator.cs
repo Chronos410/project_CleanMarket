@@ -11,15 +11,15 @@ namespace CleanMarket.Items
         private GameObject tagBackingCard;
         private GameObject sampleModelObj;
 
-        public void SetupIndicator(string itemKey, string displayName, Vector3 tierBoardWorldPos, GameObject sourcePrefab = null)
+        public void SetupIndicator(string itemKey, string displayName, Transform tierTransform, GameObject sourcePrefab = null)
         {
             targetItemKey = itemKey;
             itemDisplayName = displayName;
 
-            CreateVisualTag(tierBoardWorldPos, sourcePrefab);
+            CreateVisualTag(tierTransform, sourcePrefab);
         }
 
-        private void CreateVisualTag(Vector3 boardWorldPos, GameObject sourcePrefab)
+        private void CreateVisualTag(Transform tierTransform, GameObject sourcePrefab)
         {
             // Clear previous tag children
             foreach (Transform child in transform)
@@ -27,12 +27,11 @@ namespace CleanMarket.Items
                 SafeDestroy(child.gameObject);
             }
 
-            // Ensure this transform is unscaled
-            transform.localScale = Vector3.one;
-            
-            // Position directly on front-left edge of the SPECIFIC tier board (Unscaled)
-            Vector3 tagWorldPos = boardWorldPos + new Vector3(-2.2f, 0.12f, -0.36f);
+            // Position directly on front-left edge of the SPECIFIC tier board (unscaled transform point)
+            Vector3 tagWorldPos = tierTransform != null ? tierTransform.TransformPoint(new Vector3(-0.44f, 1.2f, -0.51f)) : transform.position;
             transform.position = tagWorldPos;
+            transform.rotation = tierTransform != null ? tierTransform.rotation : Quaternion.identity;
+            transform.localScale = Vector3.one;
 
             // 1. Tag Backing Card Plate (Restored with exact user-adjusted Cola tag layout)
             tagBackingCard = GameObject.CreatePrimitive(PrimitiveType.Cube);
