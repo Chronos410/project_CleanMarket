@@ -35,6 +35,8 @@ namespace CleanMarket.UI
         {
             targetScale = Vector3.Scale(initialScale, hoverScale);
             StartAnimate();
+            CleanMarket.Audio.AudioManager.EnsureInstanceExists();
+            CleanMarket.Audio.AudioManager.Instance?.PlayButtonHover();
         }
 
         public void OnPointerExit(PointerEventData eventData)
@@ -47,6 +49,8 @@ namespace CleanMarket.UI
         {
             targetScale = Vector3.Scale(initialScale, pressScale);
             StartAnimate();
+            CleanMarket.Audio.AudioManager.EnsureInstanceExists();
+            CleanMarket.Audio.AudioManager.Instance?.PlayButtonClick();
         }
 
         public void OnPointerUp(PointerEventData eventData)

@@ -15,14 +15,16 @@ namespace CleanMarket.UI
 
         [Header("UI References (Auto-created if null)")]
         [SerializeField] private Canvas titleCanvas;
-        [SerializeField] private Button startButton;
+        [SerializeField] private Button newGameButton;
+        [SerializeField] private Button continueButton;
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button quitButton;
 
         [Header("Localized Text References")]
         [SerializeField] private TextMeshProUGUI titleTextComp;
         [SerializeField] private TextMeshProUGUI subTitleTextComp;
-        [SerializeField] private TextMeshProUGUI startBtnTextComp;
+        [SerializeField] private TextMeshProUGUI newGameBtnTextComp;
+        [SerializeField] private TextMeshProUGUI continueBtnTextComp;
         [SerializeField] private TextMeshProUGUI settingsBtnTextComp;
         [SerializeField] private TextMeshProUGUI quitBtnTextComp;
 
@@ -65,14 +67,34 @@ namespace CleanMarket.UI
         {
             if (titleTextComp != null) titleTextComp.text = LocalizationManager.GetText("title_main");
             if (subTitleTextComp != null) subTitleTextComp.text = LocalizationManager.GetText("title_sub");
-            if (startBtnTextComp != null) startBtnTextComp.text = LocalizationManager.GetText("btn_start");
+            if (newGameBtnTextComp != null) newGameBtnTextComp.text = LocalizationManager.GetText("btn_new_game");
+            if (continueBtnTextComp != null) continueBtnTextComp.text = LocalizationManager.GetText("btn_continue");
             if (settingsBtnTextComp != null) settingsBtnTextComp.text = LocalizationManager.GetText("btn_settings");
             if (quitBtnTextComp != null) quitBtnTextComp.text = LocalizationManager.GetText("btn_quit");
         }
 
-        public void StartCleaning()
+        public void StartNewGame()
         {
-            Debug.Log("청소 시작! Loading Game Scene...");
+            Debug.Log("새 게임 시작! Resetting progress, upgrades, and save file...");
+            CleanMarket.Save.GameSaveManager.EnsureInstanceExists();
+            CleanMarket.Save.GameSaveManager.Instance?.DeleteSaveData();
+
+            CleanMarket.Player.PlayerProgressManager.ResetAllProgressData();
+            CleanMarket.Player.PlayerUpgradeManager.ResetAllUpgradeData();
+
+            CleanMarket.Audio.AudioManager.EnsureInstanceExists();
+            CleanMarket.Audio.AudioManager.Instance?.PlayTitleGameStart();
+            StartCoroutine(AnimateAndLoadScene());
+        }
+
+        public void ContinueGame()
+        {
+            Debug.Log("이어하기! Setting auto-load flag and loading scene...");
+            CleanMarket.Save.GameSaveManager.EnsureInstanceExists();
+            CleanMarket.Save.GameSaveManager.ShouldAutoLoadOnSceneLoad = true;
+
+            CleanMarket.Audio.AudioManager.EnsureInstanceExists();
+            CleanMarket.Audio.AudioManager.Instance?.PlayTitleGameStart();
             StartCoroutine(AnimateAndLoadScene());
         }
 
@@ -80,7 +102,7 @@ namespace CleanMarket.UI
         {
             // Brief squishy click feedback before scene load
             yield return new WaitForSecondsRealtime(0.15f);
-            SceneManager.LoadScene(gameSceneName);
+            LoadingScreenUI.LoadScene(gameSceneName);
         }
 
         public void OpenSettings()
@@ -122,12 +144,7 @@ namespace CleanMarket.UI
             }
 
             // Check event system
-            if (Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
-            {
-                GameObject esObj = new GameObject("EventSystem");
-                esObj.AddComponent<UnityEngine.EventSystems.EventSystem>();
-                esObj.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
-            }
+            UIFontHelper.EnsureEventSystemExists();
 
             // Create Soft Pastel Background Panel
             Transform root = titleCanvas.transform;
@@ -155,7 +172,7 @@ namespace CleanMarket.UI
                 RectTransform contRect = container.AddComponent<RectTransform>();
                 contRect.anchorMin = new Vector2(0.5f, 0.5f);
                 contRect.anchorMax = new Vector2(0.5f, 0.5f);
-                contRect.sizeDelta = new Vector2(650, 750);
+                contRect.sizeDelta = new Vector2(650, 780);
 
                 Image contImg = container.AddComponent<Image>();
                 contImg.color = new Color(1.0f, 1.0f, 1.0f, 0.95f);
@@ -169,8 +186,8 @@ namespace CleanMarket.UI
                 GameObject titleTextObj = new GameObject("TitleText");
                 titleTextObj.transform.SetParent(container.transform, false);
                 RectTransform titleRect = titleTextObj.AddComponent<RectTransform>();
-                titleRect.anchorMin = new Vector2(0.5f, 0.82f);
-                titleRect.anchorMax = new Vector2(0.5f, 0.82f);
+                titleRect.anchorMin = new Vector2(0.5f, 0.83f);
+                titleRect.anchorMax = new Vector2(0.5f, 0.83f);
                 titleRect.sizeDelta = new Vector2(600, 120);
                 titleRect.localScale = Vector3.one;
 
@@ -186,8 +203,8 @@ namespace CleanMarket.UI
                 GameObject subTextObj = new GameObject("SubTitleText");
                 subTextObj.transform.SetParent(container.transform, false);
                 RectTransform subRect = subTextObj.AddComponent<RectTransform>();
-                subRect.anchorMin = new Vector2(0.5f, 0.72f);
-                subRect.anchorMax = new Vector2(0.5f, 0.72f);
+                subRect.anchorMin = new Vector2(0.5f, 0.73f);
+                subRect.anchorMax = new Vector2(0.5f, 0.73f);
                 subRect.sizeDelta = new Vector2(600, 50);
                 subRect.localScale = Vector3.one;
 
@@ -199,9 +216,10 @@ namespace CleanMarket.UI
                 subTitleTextComp.color = new Color(0.6f, 0.55f, 0.68f);
 
                 // Create Buttons
-                startButton = CreateSquishyButton(container.transform, "StartButton", LocalizationManager.GetText("btn_start"), new Vector2(0, 70), new Color(0.45f, 0.85f, 0.72f), StartCleaning, out startBtnTextComp);
-                settingsButton = CreateSquishyButton(container.transform, "SettingsButton", LocalizationManager.GetText("btn_settings"), new Vector2(0, -35), new Color(0.65f, 0.78f, 0.95f), OpenSettings, out settingsBtnTextComp);
-                quitButton = CreateSquishyButton(container.transform, "QuitButton", LocalizationManager.GetText("btn_quit"), new Vector2(0, -140), new Color(0.98f, 0.65f, 0.65f), QuitGame, out quitBtnTextComp);
+                newGameButton = CreateSquishyButton(container.transform, "NewGameButton", LocalizationManager.GetText("btn_new_game"), new Vector2(0, 115), new Color(0.45f, 0.85f, 0.72f), StartNewGame, out newGameBtnTextComp);
+                continueButton = CreateSquishyButton(container.transform, "ContinueButton", LocalizationManager.GetText("btn_continue"), new Vector2(0, 20), new Color(0.55f, 0.80f, 0.95f), ContinueGame, out continueBtnTextComp);
+                settingsButton = CreateSquishyButton(container.transform, "SettingsButton", LocalizationManager.GetText("btn_settings"), new Vector2(0, -75), new Color(0.78f, 0.72f, 0.95f), OpenSettings, out settingsBtnTextComp);
+                quitButton = CreateSquishyButton(container.transform, "QuitButton", LocalizationManager.GetText("btn_quit"), new Vector2(0, -170), new Color(0.98f, 0.65f, 0.65f), QuitGame, out quitBtnTextComp);
             }
         }
 

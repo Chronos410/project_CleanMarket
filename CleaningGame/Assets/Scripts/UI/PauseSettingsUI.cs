@@ -27,8 +27,12 @@ namespace CleanMarket.UI
         [SerializeField] private Slider bgmVolumeSlider;
         [SerializeField] private TextMeshProUGUI bgmVolumeValueText;
 
+        [SerializeField] private Slider playerVolumeSlider;
+        [SerializeField] private TextMeshProUGUI playerVolumeValueText;
+
         [SerializeField] private TMP_Dropdown qualityDropdown;
         [SerializeField] private Toggle fullscreenToggle;
+        [SerializeField] private Toggle shelfGuideToggle;
         [SerializeField] private TMP_Dropdown languageDropdown;
 
         [SerializeField] private Button resumeButton;
@@ -40,8 +44,10 @@ namespace CleanMarket.UI
         [SerializeField] private TextMeshProUGUI masterVolLabelText;
         [SerializeField] private TextMeshProUGUI sfxVolLabelText;
         [SerializeField] private TextMeshProUGUI bgmVolLabelText;
+        [SerializeField] private TextMeshProUGUI playerVolLabelText;
         [SerializeField] private TextMeshProUGUI qualityLabelText;
         [SerializeField] private TextMeshProUGUI fullscreenLabelText;
+        [SerializeField] private TextMeshProUGUI shelfGuideLabelText;
         [SerializeField] private TextMeshProUGUI languageLabelText;
         [SerializeField] private TextMeshProUGUI resumeBtnText;
         [SerializeField] private TextMeshProUGUI quitBtnText;
@@ -51,6 +57,15 @@ namespace CleanMarket.UI
         private static Sprite roundedSquareSprite;
 
         public bool IsOpen => isOpen;
+
+        public static void EnsureInstanceExists()
+        {
+            if (Instance == null)
+            {
+                GameObject go = new GameObject("PauseSettingsUI");
+                Instance = go.AddComponent<PauseSettingsUI>();
+            }
+        }
 
         private void Awake()
         {
@@ -110,6 +125,10 @@ namespace CleanMarket.UI
             {
                 bgmVolumeSlider.onValueChanged.AddListener(OnBgmVolumeChanged);
             }
+            if (playerVolumeSlider != null)
+            {
+                playerVolumeSlider.onValueChanged.AddListener(OnPlayerVolumeChanged);
+            }
             if (qualityDropdown != null)
             {
                 qualityDropdown.onValueChanged.AddListener(OnQualityChanged);
@@ -117,6 +136,10 @@ namespace CleanMarket.UI
             if (fullscreenToggle != null)
             {
                 fullscreenToggle.onValueChanged.AddListener(OnFullscreenChanged);
+            }
+            if (shelfGuideToggle != null)
+            {
+                shelfGuideToggle.onValueChanged.AddListener(OnShelfGuideToggleChanged);
             }
             if (languageDropdown != null)
             {
@@ -142,7 +165,7 @@ namespace CleanMarket.UI
 
             if (masterVolumeSlider != null)
             {
-                masterVolumeSlider.value = AudioListener.volume;
+                masterVolumeSlider.value = PlayerPrefs.GetFloat("MasterVolume", 1.0f);
                 UpdateValueText(masterVolumeValueText, Mathf.RoundToInt(masterVolumeSlider.value * 100) + "%");
             }
 
@@ -158,6 +181,12 @@ namespace CleanMarket.UI
                 UpdateValueText(bgmVolumeValueText, Mathf.RoundToInt(bgmVolumeSlider.value * 100) + "%");
             }
 
+            if (playerVolumeSlider != null)
+            {
+                playerVolumeSlider.value = PlayerPrefs.GetFloat("PlayerVolume", 1.0f);
+                UpdateValueText(playerVolumeValueText, Mathf.RoundToInt(playerVolumeSlider.value * 100) + "%");
+            }
+
             if (qualityDropdown != null)
             {
                 qualityDropdown.value = QualitySettings.GetQualityLevel();
@@ -166,6 +195,11 @@ namespace CleanMarket.UI
             if (fullscreenToggle != null)
             {
                 fullscreenToggle.isOn = Screen.fullScreen;
+            }
+
+            if (shelfGuideToggle != null)
+            {
+                shelfGuideToggle.isOn = PlayerPrefs.GetInt("EnableShelfGuide", 1) == 1;
             }
 
             if (languageDropdown != null && LocalizationManager.Instance != null)
@@ -218,6 +252,9 @@ namespace CleanMarket.UI
             {
                 Player.PlayerController.Instance.SetInputLock(false);
             }
+
+            CleanMarket.Save.GameSaveManager.EnsureInstanceExists();
+            CleanMarket.Save.GameSaveManager.Instance?.SaveGame();
 
             if (animatedContainer != null && gameObject.activeInHierarchy)
             {
@@ -289,13 +326,15 @@ namespace CleanMarket.UI
 
         private void OnMasterVolumeChanged(float val)
         {
-            AudioListener.volume = val;
+            CleanMarket.Audio.AudioManager.EnsureInstanceExists();
+            CleanMarket.Audio.AudioManager.Instance?.SetMasterVolume(val);
             UpdateValueText(masterVolumeValueText, Mathf.RoundToInt(val * 100) + "%");
         }
 
         private void OnSfxVolumeChanged(float val)
         {
-            PlayerPrefs.SetFloat("SFXVolume", val);
+            CleanMarket.Audio.AudioManager.EnsureInstanceExists();
+            CleanMarket.Audio.AudioManager.Instance?.SetSFXVolume(val);
             UpdateValueText(sfxVolumeValueText, Mathf.RoundToInt(val * 100) + "%");
         }
 
@@ -303,6 +342,13 @@ namespace CleanMarket.UI
         {
             PlayerPrefs.SetFloat("BGMVolume", val);
             UpdateValueText(bgmVolumeValueText, Mathf.RoundToInt(val * 100) + "%");
+        }
+
+        private void OnPlayerVolumeChanged(float val)
+        {
+            CleanMarket.Audio.AudioManager.EnsureInstanceExists();
+            CleanMarket.Audio.AudioManager.Instance?.SetPlayerVolume(val);
+            UpdateValueText(playerVolumeValueText, Mathf.RoundToInt(val * 100) + "%");
         }
 
         private void OnQualityChanged(int index)
@@ -313,6 +359,21 @@ namespace CleanMarket.UI
         private void OnFullscreenChanged(bool isFull)
         {
             Screen.fullScreen = isFull;
+        }
+
+        private void OnShelfGuideToggleChanged(bool isOn)
+        {
+            PlayerPrefs.SetInt("EnableShelfGuide", isOn ? 1 : 0);
+            PlayerPrefs.Save();
+
+            if (!isOn)
+            {
+                CleanMarket.Items.StorageShelfTier.SetGlobalXRayHighlight(null, false);
+            }
+            else if (Player.PlayerInteractor.Instance != null && Player.PlayerInteractor.Instance.CurrentHeldItem != null)
+            {
+                CleanMarket.Items.StorageShelfTier.SetGlobalXRayHighlight(Player.PlayerInteractor.Instance.CurrentHeldItem.ItemKey, true);
+            }
         }
 
         private void OnLanguageDropdownChanged(int index)
@@ -330,8 +391,10 @@ namespace CleanMarket.UI
             if (masterVolLabelText != null) masterVolLabelText.text = LocalizationManager.GetText("lbl_master_vol");
             if (sfxVolLabelText != null) sfxVolLabelText.text = LocalizationManager.GetText("lbl_sfx_vol");
             if (bgmVolLabelText != null) bgmVolLabelText.text = LocalizationManager.GetText("lbl_bgm_vol");
+            if (playerVolLabelText != null) playerVolLabelText.text = LocalizationManager.GetText("lbl_player_vol");
             if (qualityLabelText != null) qualityLabelText.text = LocalizationManager.GetText("lbl_graphics");
             if (fullscreenLabelText != null) fullscreenLabelText.text = LocalizationManager.GetText("lbl_fullscreen");
+            if (shelfGuideLabelText != null) shelfGuideLabelText.text = LocalizationManager.GetText("lbl_shelf_guide");
             if (languageLabelText != null) languageLabelText.text = LocalizationManager.GetText("lbl_language");
             if (resumeBtnText != null) resumeBtnText.text = LocalizationManager.GetText("btn_resume");
             if (quitBtnText != null) quitBtnText.text = LocalizationManager.GetText("btn_quit");
@@ -357,16 +420,12 @@ namespace CleanMarket.UI
         #region Runtime Auto UI Generator
         private void AutoAssembleUI()
         {
-            // Ensure EventSystem exists
-            if (Object.FindFirstObjectByType<EventSystem>() == null)
-            {
-                GameObject esObj = new GameObject("EventSystem");
-                esObj.AddComponent<EventSystem>();
-                esObj.AddComponent<StandaloneInputModule>();
-            }
+            UIFontHelper.EnsureEventSystemExists();
 
-            // Create Canvas
+            // Create Canvas parented under this DontDestroyOnLoad object
             GameObject canvasObj = new GameObject("PauseSettingsCanvas");
+            canvasObj.transform.SetParent(this.transform, false);
+
             Canvas canvas = canvasObj.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 999;
@@ -398,7 +457,7 @@ namespace CleanMarket.UI
             frameRect.anchorMin = new Vector2(0.5f, 0.5f);
             frameRect.anchorMax = new Vector2(0.5f, 0.5f);
             frameRect.pivot = new Vector2(0.5f, 0.5f);
-            frameRect.sizeDelta = new Vector2(640f, 620f);
+            frameRect.sizeDelta = new Vector2(640f, 720f);
 
             Image frameImg = containerObj.AddComponent<Image>();
             frameImg.sprite = GetOrCreateRoundedSquareSprite();
@@ -414,8 +473,8 @@ namespace CleanMarket.UI
             GameObject titleObj = new GameObject("TitleHeader");
             titleObj.transform.SetParent(containerObj.transform, false);
             RectTransform titleRect = titleObj.AddComponent<RectTransform>();
-            titleRect.anchorMin = new Vector2(0.08f, 0.86f);
-            titleRect.anchorMax = new Vector2(0.92f, 0.95f);
+            titleRect.anchorMin = new Vector2(0.08f, 0.88f);
+            titleRect.anchorMax = new Vector2(0.92f, 0.96f);
             titleRect.sizeDelta = Vector2.zero;
 
             Image titleImg = titleObj.AddComponent<Image>();
@@ -430,12 +489,12 @@ namespace CleanMarket.UI
             GameObject contentObj = new GameObject("ContentArea");
             contentObj.transform.SetParent(containerObj.transform, false);
             RectTransform contentRect = contentObj.AddComponent<RectTransform>();
-            contentRect.anchorMin = new Vector2(0.08f, 0.16f);
-            contentRect.anchorMax = new Vector2(0.92f, 0.84f);
+            contentRect.anchorMin = new Vector2(0.08f, 0.12f);
+            contentRect.anchorMax = new Vector2(0.92f, 0.88f);
             contentRect.sizeDelta = Vector2.zero;
 
             float yOffset = 0f;
-            float rowHeight = 55f;
+            float rowHeight = 44f;
 
             // 1. Sensitivity
             sensitivitySlider = CreateLabeledSlider(contentObj.transform, "SensitivityRow", LocalizationManager.GetText("lbl_sensitivity"), 0.5f, 5.0f, out sensitivityLabelText, out sensitivityValueText, ref yOffset, rowHeight);
@@ -449,13 +508,19 @@ namespace CleanMarket.UI
             // 4. BGM Volume
             bgmVolumeSlider = CreateLabeledSlider(contentObj.transform, "BgmVolRow", LocalizationManager.GetText("lbl_bgm_vol"), 0.0f, 1.0f, out bgmVolLabelText, out bgmVolumeValueText, ref yOffset, rowHeight);
 
-            // 5. Graphics Quality Dropdown
+            // 5. Player Volume
+            playerVolumeSlider = CreateLabeledSlider(contentObj.transform, "PlayerVolRow", LocalizationManager.GetText("lbl_player_vol"), 0.0f, 1.0f, out playerVolLabelText, out playerVolumeValueText, ref yOffset, rowHeight);
+
+            // 6. Graphics Quality Dropdown
             qualityDropdown = CreateLabeledDropdown(contentObj.transform, "QualityRow", LocalizationManager.GetText("lbl_graphics"), new string[] { "Low", "Medium", "High", "Ultra" }, out qualityLabelText, ref yOffset, rowHeight);
 
-            // 6. Fullscreen Toggle
+            // 7. Fullscreen Toggle
             fullscreenToggle = CreateLabeledToggle(contentObj.transform, "FullscreenRow", LocalizationManager.GetText("lbl_fullscreen"), out fullscreenLabelText, ref yOffset, rowHeight);
 
-            // 7. Language Dropdown
+            // 8. Shelf Guide Toggle (비콘/선반 알려주기)
+            shelfGuideToggle = CreateLabeledToggle(contentObj.transform, "ShelfGuideRow", LocalizationManager.GetText("lbl_shelf_guide"), out shelfGuideLabelText, ref yOffset, rowHeight);
+
+            // 9. Language Dropdown
             languageDropdown = CreateLabeledDropdown(contentObj.transform, "LanguageRow", LocalizationManager.GetText("lbl_language"), new string[] { "한국어", "English", "日本語", "简体中文", "繁體中文" }, out languageLabelText, ref yOffset, rowHeight);
 
             // Buttons Container at Bottom
@@ -486,17 +551,17 @@ namespace CleanMarket.UI
             yOffset += rowHeight;
 
             // Label
-            labelComp = CreateText(row.transform, "Label", labelText, 16, TextAlignmentOptions.Left, new Color(0.25f, 0.22f, 0.32f), new Vector2(0, 0), new Vector2(0.65f, 1));
+            labelComp = CreateText(row.transform, "Label", labelText, 16, TextAlignmentOptions.Left, new Color(0.25f, 0.22f, 0.32f), new Vector2(0, 0), new Vector2(0.52f, 1));
 
             // Value Text
-            valueTextComp = CreateText(row.transform, "ValueText", "1.0", 16, TextAlignmentOptions.Right, new Color(0.4f, 0.35f, 0.5f), new Vector2(0.65f, 0), new Vector2(0.75f, 1));
+            valueTextComp = CreateText(row.transform, "ValueText", "1.0", 16, TextAlignmentOptions.Right, new Color(0.4f, 0.35f, 0.5f), new Vector2(0.52f, 0), new Vector2(0.66f, 1));
 
             // Slider Component
             GameObject sliderObj = new GameObject("Slider");
             sliderObj.transform.SetParent(row.transform, false);
             RectTransform sliderRect = sliderObj.AddComponent<RectTransform>();
-            sliderRect.anchorMin = new Vector2(0.77f, 0.2f);
-            sliderRect.anchorMax = new Vector2(1.0f, 0.8f);
+            sliderRect.anchorMin = new Vector2(0.68f, 0.25f);
+            sliderRect.anchorMax = new Vector2(1.0f, 0.75f);
             sliderRect.sizeDelta = Vector2.zero;
 
             Slider slider = sliderObj.AddComponent<Slider>();
@@ -545,7 +610,7 @@ namespace CleanMarket.UI
             GameObject handleObj = new GameObject("Handle");
             handleObj.transform.SetParent(handleArea.transform, false);
             RectTransform handleRect = handleObj.AddComponent<RectTransform>();
-            handleRect.sizeDelta = new Vector2(24, 24);
+            handleRect.sizeDelta = new Vector2(20, 20);
             Image handleImg = handleObj.AddComponent<Image>();
             handleImg.sprite = GetOrCreateRoundedSquareSprite();
             handleImg.color = new Color(1.0f, 0.82f, 0.82f);
@@ -702,14 +767,16 @@ namespace CleanMarket.UI
             rowRect.anchoredPosition = new Vector2(0, -yOffset);
             yOffset += rowHeight;
 
-            labelComp = CreateText(row.transform, "Label", labelText, 16, TextAlignmentOptions.Left, new Color(0.25f, 0.22f, 0.32f), new Vector2(0, 0), new Vector2(0.75f, 1));
+            labelComp = CreateText(row.transform, "Label", labelText, 16, TextAlignmentOptions.Left, new Color(0.25f, 0.22f, 0.32f), new Vector2(0, 0), new Vector2(0.80f, 1));
 
             GameObject toggleObj = new GameObject("Toggle");
             toggleObj.transform.SetParent(row.transform, false);
             RectTransform tRect = toggleObj.AddComponent<RectTransform>();
-            tRect.anchorMin = new Vector2(0.85f, 0.15f);
-            tRect.anchorMax = new Vector2(0.98f, 0.85f);
-            tRect.sizeDelta = Vector2.zero;
+            tRect.anchorMin = new Vector2(1.0f, 0.5f);
+            tRect.anchorMax = new Vector2(1.0f, 0.5f);
+            tRect.pivot = new Vector2(1.0f, 0.5f);
+            tRect.sizeDelta = new Vector2(26f, 26f);
+            tRect.anchoredPosition = new Vector2(-4f, 0f);
 
             Toggle toggle = toggleObj.AddComponent<Toggle>();
 
@@ -721,12 +788,15 @@ namespace CleanMarket.UI
             GameObject checkmarkObj = new GameObject("Checkmark");
             checkmarkObj.transform.SetParent(toggleObj.transform, false);
             RectTransform cRect = checkmarkObj.AddComponent<RectTransform>();
-            cRect.anchorMin = new Vector2(0.2f, 0.2f);
-            cRect.anchorMax = new Vector2(0.8f, 0.8f);
-            cRect.sizeDelta = Vector2.zero;
+            cRect.anchorMin = new Vector2(0.5f, 0.5f);
+            cRect.anchorMax = new Vector2(0.5f, 0.5f);
+            cRect.pivot = new Vector2(0.5f, 0.5f);
+            cRect.sizeDelta = new Vector2(16f, 16f);
+            cRect.anchoredPosition = Vector2.zero;
 
             Image checkImg = checkmarkObj.AddComponent<Image>();
             checkImg.sprite = GetOrCreateRoundedSquareSprite();
+            checkImg.type = Image.Type.Sliced;
             checkImg.color = new Color(0.98f, 0.65f, 0.65f);
 
             toggle.targetGraphic = tBg;
@@ -787,7 +857,7 @@ namespace CleanMarket.UI
             if (roundedSquareSprite != null) return roundedSquareSprite;
 
             int size = 64;
-            int radius = 16;
+            int radius = 8;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             tex.filterMode = FilterMode.Bilinear;
 
@@ -826,7 +896,7 @@ namespace CleanMarket.UI
             tex.SetPixels(pixels);
             tex.Apply();
 
-            roundedSquareSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+            roundedSquareSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect, new Vector4(8, 8, 8, 8));
             return roundedSquareSprite;
         }
         #endregion

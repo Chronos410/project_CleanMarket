@@ -31,7 +31,17 @@ namespace CleanMarket.Items
 
         public string TierName => tierName;
         public string AllowedItemKey => allowedItemKey;
-        public string AllowedItemName => string.IsNullOrEmpty(allowedItemName) ? allowedItemKey : allowedItemName;
+        public string AllowedItemName
+        {
+            get
+            {
+                if (CleanMarket.UI.LocalizationManager.Instance != null)
+                {
+                    return CleanMarket.UI.LocalizationManager.GetLocalizedItemName(allowedItemKey, string.IsNullOrEmpty(allowedItemName) ? allowedItemKey : allowedItemName);
+                }
+                return string.IsNullOrEmpty(allowedItemName) ? allowedItemKey : allowedItemName;
+            }
+        }
         public int TotalSlots => totalSlots;
         public int OccupiedCount => occupiedSlots.Count;
 
@@ -118,6 +128,35 @@ namespace CleanMarket.Items
                 CleanMarket.Player.PlayerProgressManager.Instance.RecordItemOrganized();
             }
 
+            CleanMarket.Save.GameSaveManager.EnsureInstanceExists();
+            CleanMarket.Save.GameSaveManager.Instance?.SaveGame();
+
+            CleanMarket.Audio.AudioManager.EnsureInstanceExists();
+            CleanMarket.Audio.AudioManager.Instance?.PlayItemSuccess();
+
+            return true;
+        }
+
+        public int GetOccupiedSlotIndex(CleanableItem item)
+        {
+            if (item == null || occupiedSlots == null) return -1;
+            foreach (var pair in occupiedSlots)
+            {
+                if (pair.Value == item) return pair.Key;
+            }
+            return -1;
+        }
+
+        public bool LoadPlacedItem(CleanableItem item, int slotIdx)
+        {
+            if (item == null) return false;
+            if (slotTransforms == null || slotTransforms.Count == 0) Generate20Slots();
+            if (slotIdx < 0 || slotIdx >= totalSlots) return false;
+
+            Transform targetSlot = slotTransforms[slotIdx];
+            occupiedSlots[slotIdx] = item;
+            item.PlaceOnShelf(targetSlot);
+            SetHighlight(false);
             return true;
         }
 
@@ -138,6 +177,11 @@ namespace CleanMarket.Items
 
             if (xrayHighlightObj != null)
             {
+                if (active)
+                {
+                    xrayHighlightObj.transform.position = transform.position;
+                    xrayHighlightObj.transform.rotation = transform.rotation;
+                }
                 xrayHighlightObj.SetActive(active);
             }
         }
@@ -153,9 +197,9 @@ namespace CleanMarket.Items
             // Parent to unscaled shelf root (MarketShelf_X) so localScale is not squished by tier board's scale
             Transform shelfRoot = transform.parent != null ? transform.parent : transform;
             xrayHighlightObj.transform.SetParent(shelfRoot, false);
-            xrayHighlightObj.transform.position = transform.position + new Vector3(0f, 0.12f, 0f);
+            xrayHighlightObj.transform.position = transform.position;
             xrayHighlightObj.transform.rotation = transform.rotation;
-            xrayHighlightObj.transform.localScale = new Vector3(widthMeters + 0.1f, 0.22f, 0.75f); // Sleek compact 22cm height!
+            xrayHighlightObj.transform.localScale = new Vector3(widthMeters, 0.06f, 0.68f); // Sleek 6cm highlight pad sitting flush on shelf surface!
 
             Collider col = xrayHighlightObj.GetComponent<Collider>();
             if (col != null)
@@ -193,11 +237,13 @@ namespace CleanMarket.Items
 
         public static void SetGlobalXRayHighlight(string itemKey, bool active)
         {
+            bool isGuideEnabled = PlayerPrefs.GetInt("EnableShelfGuide", 1) == 1;
+
             StorageShelfTier[] allTiers = Object.FindObjectsByType<StorageShelfTier>(FindObjectsSortMode.None);
             foreach (var tier in allTiers)
             {
                 if (tier == null) continue;
-                if (active && !string.IsNullOrEmpty(itemKey) && tier.IsItemKeyAllowed(itemKey) && tier.HasAvailableSlot())
+                if (isGuideEnabled && active && !string.IsNullOrEmpty(itemKey) && tier.IsItemKeyAllowed(itemKey) && tier.HasAvailableSlot())
                 {
                     tier.SetXRayHighlight(true);
                 }
@@ -284,6 +330,48 @@ namespace CleanMarket.Items
                     slotIndex++;
                 }
             }
+        }
+
+        public static StorageShelfTier FindNearestMatchingTier(CleanableItem item, float radius)
+        {
+            if (item == null || radius <= 0f) return null;
+
+            StorageShelfTier[] allTiers = Object.FindObjectsByType<StorageShelfTier>(FindObjectsSortMode.None);
+            StorageShelfTier bestTier = null;
+            float minDistance = float.MaxValue;
+
+            Vector3 itemPos = item.transform.position;
+
+            foreach (var tier in allTiers)
+            {
+                if (tier == null || !tier.HasAvailableSlot() || !tier.IsItemAllowed(item)) continue;
+
+                Vector3 shelfTargetPos;
+                Collider shelfCollider = tier.GetComponentInParent<Collider>();
+
+                if (shelfCollider != null)
+                {
+                    shelfTargetPos = shelfCollider.ClosestPoint(itemPos);
+                }
+                else if (tier.transform.parent != null)
+                {
+                    shelfTargetPos = tier.transform.parent.position;
+                }
+                else
+                {
+                    shelfTargetPos = tier.transform.position;
+                }
+
+                float dist = Vector3.Distance(itemPos, shelfTargetPos);
+
+                if (dist <= radius && dist < minDistance)
+                {
+                    minDistance = dist;
+                    bestTier = tier;
+                }
+            }
+
+            return bestTier;
         }
     }
 }

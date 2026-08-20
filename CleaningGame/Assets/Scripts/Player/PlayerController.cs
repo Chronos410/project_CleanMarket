@@ -49,7 +49,12 @@ namespace CleanMarket.Player
         public float MouseSensitivity
         {
             get => mouseSensitivity;
-            set => mouseSensitivity = Mathf.Clamp(value, 0.1f, 10.0f);
+            set
+            {
+                mouseSensitivity = Mathf.Clamp(value, 0.1f, 10.0f);
+                PlayerPrefs.SetFloat("MouseSensitivity", mouseSensitivity);
+                PlayerPrefs.Save();
+            }
         }
 
         public bool IsInputLocked => isInputLocked;
@@ -68,23 +73,56 @@ namespace CleanMarket.Player
             Physics.IgnoreLayerCollision(8, 9, true);
 
             characterController = GetComponent<CharacterController>();
+            if (characterController == null)
+            {
+                characterController = gameObject.AddComponent<CharacterController>();
+            }
 
+            // Setup Camera Holder if missing and ensure single active Player Camera
             if (cameraHolder == null)
             {
-                Camera mainCam = GetComponentInChildren<Camera>();
-                if (mainCam != null)
+                Camera childCam = GetComponentInChildren<Camera>();
+                if (childCam != null)
                 {
-                    cameraHolder = mainCam.transform;
+                    cameraHolder = childCam.transform;
                 }
                 else
                 {
-                    GameObject camObj = new GameObject("PlayerCamera");
-                    camObj.transform.SetParent(transform);
-                    camObj.transform.localPosition = new Vector3(0, 1.6f, 0);
-                    camObj.transform.localRotation = Quaternion.identity;
-                    Camera cam = camObj.AddComponent<Camera>();
-                    cam.tag = "MainCamera";
-                    cameraHolder = camObj.transform;
+                    Camera sceneCam = Camera.main;
+                    if (sceneCam == null)
+                    {
+                        Camera[] allCams = Object.FindObjectsByType<Camera>(FindObjectsSortMode.None);
+                        if (allCams.Length > 0) sceneCam = allCams[0];
+                    }
+
+                    if (sceneCam != null)
+                    {
+                        sceneCam.transform.SetParent(transform, false);
+                        sceneCam.transform.localPosition = new Vector3(0f, standingCameraY, 0f);
+                        sceneCam.transform.localRotation = Quaternion.identity;
+                        sceneCam.tag = "MainCamera";
+                        cameraHolder = sceneCam.transform;
+                    }
+                    else
+                    {
+                        GameObject camObj = new GameObject("Main Camera");
+                        camObj.transform.SetParent(transform, false);
+                        camObj.transform.localPosition = new Vector3(0f, standingCameraY, 0f);
+                        camObj.transform.localRotation = Quaternion.identity;
+                        Camera cam = camObj.AddComponent<Camera>();
+                        cam.tag = "MainCamera";
+                        cameraHolder = camObj.transform;
+                    }
+                }
+            }
+
+            // Disable any extra/secondary cameras in the scene so ONLY the player camera is active!
+            Camera[] remainingCams = Object.FindObjectsByType<Camera>(FindObjectsSortMode.None);
+            foreach (var c in remainingCams)
+            {
+                if (c != null && c.transform != cameraHolder && !c.transform.IsChildOf(cameraHolder))
+                {
+                    c.gameObject.SetActive(false);
                 }
             }
         }
@@ -92,8 +130,16 @@ namespace CleanMarket.Player
         private void Start()
         {
             SetInputLock(false);
-            xRotation = cameraHolder.localEulerAngles.x;
-            if (xRotation > 180f) xRotation -= 360f;
+            mouseSensitivity = PlayerPrefs.GetFloat("MouseSensitivity", 2.0f);
+            CleanMarket.UI.UIFontHelper.EnsureEventSystemExists();
+            CleanMarket.UI.PauseSettingsUI.EnsureInstanceExists();
+            CleanMarket.UI.UpgradeUI.EnsureInstanceExists();
+
+            if (cameraHolder != null)
+            {
+                xRotation = cameraHolder.localEulerAngles.x;
+                if (xRotation > 180f) xRotation -= 360f;
+            }
         }
 
         private void Update()
@@ -145,15 +191,22 @@ namespace CleanMarket.Player
 
         private void HandleMovement()
         {
+            bool wasGroundedBefore = isGrounded;
             isGrounded = characterController.isGrounded;
 
-            // 1. Coyote Time logic
+            // 1. Coyote Time logic & Landing Detection
             if (isGrounded)
             {
                 coyoteTimeCounter = coyoteTime;
                 if (velocity.y < 0)
                 {
                     velocity.y = -2f; // Downward force to stay grounded
+                }
+
+                if (!wasGroundedBefore)
+                {
+                    CleanMarket.Audio.AudioManager.EnsureInstanceExists();
+                    CleanMarket.Audio.AudioManager.Instance?.PlayJumpLanding();
                 }
             }
             else
@@ -198,12 +251,20 @@ namespace CleanMarket.Player
             float speedFactor = isGrounded ? 1.0f : airControlMultiplier;
             characterController.Move(moveInput * (currentSpeed * speedFactor) * Time.deltaTime);
 
+            // Trigger Walking Sound
+            bool isWalking = isGrounded && moveInput.sqrMagnitude > 0.01f;
+            CleanMarket.Audio.AudioManager.EnsureInstanceExists();
+            CleanMarket.Audio.AudioManager.Instance?.SetWalking(isWalking);
+
             // 3. Trigger Jump via Coyote Time & Jump Buffer
             if (jumpBufferCounter > 0f && coyoteTimeCounter > 0f)
             {
                 velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
                 jumpBufferCounter = 0f; // Consume buffer
                 coyoteTimeCounter = 0f;  // Consume coyote time
+
+                CleanMarket.Audio.AudioManager.EnsureInstanceExists();
+                CleanMarket.Audio.AudioManager.Instance?.PlayJump();
             }
 
             // 4. Variable Jump Height (Short Hop)

@@ -21,6 +21,7 @@ namespace CleanMarket.Items
         private bool isPlacedOnShelf = false;
         private Transform holdTarget;
         private Coroutine placementCoroutine;
+        private Coroutine magnetFlyCheckCoroutine;
 
         // Item Beacon Pillar System (Q Key Feature)
         private GameObject beaconObj;
@@ -28,9 +29,30 @@ namespace CleanMarket.Items
         private static bool globalBeaconActive = false;
         private static Material sharedBeaconMaterial;
 
-        public string ItemName => itemName;
+        public string ItemName
+        {
+            get
+            {
+                if (CleanMarket.UI.LocalizationManager.Instance != null)
+                {
+                    return CleanMarket.UI.LocalizationManager.GetLocalizedItemName(itemKey, itemName);
+                }
+                return itemName;
+            }
+        }
         public string ItemKey => itemKey;
         public string ItemCategory => itemCategory;
+        public string LocalizedCategory
+        {
+            get
+            {
+                if (CleanMarket.UI.LocalizationManager.Instance != null)
+                {
+                    return CleanMarket.UI.LocalizationManager.GetLocalizedCategory(itemCategory, itemCategory);
+                }
+                return itemCategory;
+            }
+        }
         public Color NormalColor => normalColor;
         public bool IsHeld => isHeld;
         public bool IsPlacedOnShelf => isPlacedOnShelf;
@@ -313,6 +335,12 @@ namespace CleanMarket.Items
 
             SetBeaconActive(false); // Disable beacon beam when picked up!
 
+            if (magnetFlyCheckCoroutine != null)
+            {
+                StopCoroutine(magnetFlyCheckCoroutine);
+                magnetFlyCheckCoroutine = null;
+            }
+
             if (placementCoroutine != null)
             {
                 StopCoroutine(placementCoroutine);
@@ -342,6 +370,12 @@ namespace CleanMarket.Items
 
         public void Drop(Vector3 throwForce)
         {
+            if (magnetFlyCheckCoroutine != null)
+            {
+                StopCoroutine(magnetFlyCheckCoroutine);
+                magnetFlyCheckCoroutine = null;
+            }
+
             if (placementCoroutine != null)
             {
                 StopCoroutine(placementCoroutine);
@@ -365,6 +399,42 @@ namespace CleanMarket.Items
             }
 
             SetHighlight(false);
+
+            // Start mid-air magnet attraction check as the item flies towards shelves
+            magnetFlyCheckCoroutine = StartCoroutine(CheckMagnetAttractionWhileFlyingCoroutine());
+        }
+
+        private IEnumerator CheckMagnetAttractionWhileFlyingCoroutine()
+        {
+            float maxFlyDuration = 5.0f; // 5-second grace period for magnet attraction after throwing
+            float elapsed = 0f;
+
+            while (elapsed < maxFlyDuration && !isHeld && !isPlacedOnShelf)
+            {
+                elapsed += Time.deltaTime;
+
+                float magnetRadius = CleanMarket.Player.PlayerUpgradeManager.Instance != null 
+                    ? CleanMarket.Player.PlayerUpgradeManager.Instance.MagnetRadius 
+                    : 0.0f;
+
+                if (magnetRadius > 0f)
+                {
+                    StorageShelfTier nearestTier = StorageShelfTier.FindNearestMatchingTier(this, magnetRadius);
+                    if (nearestTier != null && nearestTier.HasAvailableSlot() && nearestTier.IsItemAllowed(this))
+                    {
+                        if (nearestTier.TryPlaceItem(this))
+                        {
+                            Debug.Log($"🧲 Mid-air Magnet Sucked item {ItemName} into shelf {nearestTier.AllowedItemName}!");
+                            magnetFlyCheckCoroutine = null;
+                            yield break;
+                        }
+                    }
+                }
+
+                yield return null;
+            }
+
+            magnetFlyCheckCoroutine = null;
         }
 
         public void PlaceOnShelf(Transform shelfSlotTransform)
@@ -372,6 +442,12 @@ namespace CleanMarket.Items
             isHeld = false;
             isPlacedOnShelf = true;
             holdTarget = null;
+
+            if (magnetFlyCheckCoroutine != null)
+            {
+                StopCoroutine(magnetFlyCheckCoroutine);
+                magnetFlyCheckCoroutine = null;
+            }
 
             if (rb != null)
             {

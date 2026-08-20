@@ -4,6 +4,8 @@ title_sub,CleanMarket Simulator v1.0,CleanMarket Simulator v1.0,CleanMarket Simu
 title_game_name,클린 마켓,Clean Market,クリーンマーケット,清洁超市,清潔超市
 settings_title,게임 설정,Game Settings,ゲーム設定,游戏设置,遊戲設定
 btn_start,게임 시작,Start Game,ゲーム開始,开始游戏,開始遊戲
+btn_new_game,새 게임,New Game,ニューゲーム,新游戏,新遊戲
+btn_continue,이어하기,Continue,コンティニュー,继续游戏,繼續遊戲
 btn_settings,게임 설정,Settings,設定,游戏设置,遊戲設定
 btn_quit,게임 종료,Quit Game,ゲーム終了,退出游戏,退出遊戲
 btn_resume,게임으로 돌아가기,Resume Game,ゲームに戻る,返回游戏,返回遊戲
@@ -12,6 +14,8 @@ lbl_sensitivity,마우스 감도,Mouse Sensitivity,マウス感度,鼠标灵敏�
 lbl_master_vol,전체 음량,Master Volume,主音量,主音量,主音量
 lbl_sfx_vol,효과음 음량,SFX Volume,効果音,音效音量,音效音量
 lbl_bgm_vol,배경음 음량,BGM Volume,BGM音量,背景音乐,背景音樂
+lbl_player_vol,플레이어 음량,Player Volume,プレイヤー音量,玩家音量,玩家音量
+lbl_shelf_guide,선반 알려주기 활성화,Enable Shelf Guide,棚案内を有効化,启用货架指引,啟用貨架指引
 lbl_graphics,그래픽 품질,Graphics Quality,グラフィックス,画质,畫質
 lbl_fullscreen,전체 화면,Fullscreen,全画面,全屏,全螢幕
 lbl_language,언어,Language,言語,语言,語言
@@ -19,12 +23,12 @@ settings_controls,조작 방법,Controls,操作方法,操作说明,操作說明
 settings_control_move,WASD : 이동,WASD : Move,WASD : 移動,WASD : 移动,WASD : 移動
 settings_control_look,마우스 : 시점 회전,Mouse : Look,Mouse : 視点移動,鼠标 : 视角旋转,鼠標 : 視角旋轉
 settings_control_interact,E : 물건 줍기 / 내려놓기 / 카운터 이용,E : Pick Up / Drop / Cashier,E : 拾う / 置く / カウンター利用,E : 拾取 / 放下 / 使用柜台,E : 拾取 / 放下 / 사용櫃台
-settings_control_throw,마우스 좌클릭 : 물건 진열 / 던지기,Left Click : Place / Throw,Left Click : 陳列 / 投げる,鼠标左键 : 上架 / 投掷,鼠標左鍵 : 上架 / 投擲
+settings_control_throw,마우스 좌클릭 : 물건 진열 / 던지기,Left Click : Place / Throw,Left Click : 陳列 / 投げる,鼠标左键 : 上架 / 投掷,鼠標左鍵 : 상架 / 投擲
 settings_control_beacon,Q : 전체 물건 위치 표시 빔 켜기/끄기,Q : Toggle Item Beacons,Q : アイテム位置ビーコン切替,Q : 切换物品位置光束,Q : 切換物品位置光束
 hud_organized,정리한 물건: {0}개,Organized: {0} Items,整理したアイテム: {0}個,已整理物品: {0}件,已整理物品: {0}件
 hud_points,보유 포인트: <color=#FFD54F>{0}</color> PT,Points: <color=#FFD54F>{0}</color> PT,保有ポイント: <color=#FFD54F>{0}</color> PT,当前积分: <color=#FFD54F>{0}</color> PT,當前積分: <color=#FFD54F>{0}</color> PT
 hud_banner,20개 정리 완료! (+{0} PT),20 Items Organized! (+{0} PT),20個整理完了！ (+{0} PT),完成20件整理！ (+{0} PT),完成20件整理！ (+{0} PT)
-cashier_prompt,[E] 업그레이드 카운터 이용하기 ({0}),[E] Use Upgrade Counter ({0}),[E] アップグレードカウンターを利用 ({0}),[E] 使用升级柜台 ({0}),[E] 使用升級櫃台 ({0})
+cashier_prompt,[E] 업그레이드 카운터 이용하기,[E] Use Upgrade Counter,[E] アップグレードカウンターを利用,[E] 使用升级柜台,[E] 使用升級櫃台
 upgrade_window_title,슈퍼마켓 장비 & 능력 업그레이드,Equipment & Ability Upgrades,設備＆能力アップグレード,超市装备与能力升级,超市裝備與能力升級
 upgrade_carry_title,물건 소지 수량,Carry Capacity,所持容量,携带容量,攜帶容量
 upgrade_carry_status,현재 {0}개  ->  다음 레벨: {1}개,Current: {0}  ->  Next Level: {1},現在 {0}個  ->  次回レベル: {1}個,当前 {0}件  ->  下一级: {1}件,當前 {0}件  ->  下一級: {1}件
@@ -35,8 +39,115 @@ upgrade_magnet_max,현재 {0}m (최고 레벨),Current: {0}m (Max Level),現在 
 upgrade_throw_title,던지기 힘 강화,Throw Power Multiplier,投擲パワー強化,投掷力量强化,投擲力量強化
 upgrade_throw_status,현재 {0}  ->  다음 레벨: {1},Current: {0}  ->  Next Level: {1},現在 {0}  ->  次回レベル: {1},当前 {0}  ->  다음 레벨: {1},當前 {0}  ->  다음 레벨: {1}
 upgrade_throw_max,현재 {0} (최고 레벨),Current: {0} (Max Level),現在 {0} (最大レベル),当前 {0} (已达最高级),當前 {0} (已達最高級)
-prompt_pickup,[E] 아이템 줍기 ({0}),[E] Pick Up ({0}),[E] アイテム을拾う ({0}),[E] 拾取物品 ({0}),[E] 拾取物品 ({0})
+prompt_pickup,[E] 아이템 줍기 ({0}),[E] Pick Up ({0}),[E] アイテムを拾う ({0}),[E] 拾取物品 ({0}),[E] 拾取物品 ({0})
 prompt_pickup_extra,[E] 아이템 추가 줍기 ({0}) [{1}/{2}],[E] Pick Up Extra ({0}) [{1}/{2}],[E] 追加で拾う ({0}) [{1}/{2}],[E] 额外拾取 ({0}) [{1}/{2}],[E] 額外拾取 ({0}) [{1}/{2}]
-prompt_place_shelf,[마우스 좌클릭] {0} 진열대에 배치 ({1}/{2})  /  [E] 내려놓기\n({3}){4},[Left Click] Place on {0} Shelf ({1}/{2})  /  [E] Drop\n({3}){4},[左クリック] {0} 棚に配置 ({1}/{2})  /  [E] 置く\n({3}){4},[鼠标左键] 放入 {0} 货架 ({1}/{2})  /  [E] 放下\n({3}){4},[鼠標左鍵] 放入 {0} 貨架 ({1}/{2})  /  [E] 放下\n({3}){4}
-prompt_drop_throw,[마우스 좌클릭] 던지기  /  [E] 내려놓기\n({0}){1},[Left Click] Throw  /  [E] Drop\n({0}){1},[左クリック] 投げる  /  [E] 置く\n({0}){1},[鼠标左键] 投掷  /  [E] 放下\n({0}){1},[鼠標左鍵] 投擲  /  [E] 放下\n({0}){1}
-prompt_invalid_shelf,[{0}] 전용 진열대입니다! (진열 불가),This shelf is exclusively for [{0}]!,[{0}] 専用棚です！ (配置不可),这是 [{0}] 专用货架！ (无法放置),這是 [{0}] 專用貨架！ (無法放置)
+prompt_place_shelf,[마우스 좌클릭] {0} 진열대에 배치 ({1}/{2})  /  [G] 내려놓기,[Left Click] Place on {0} Shelf ({1}/{2})  /  [G] Drop,[左クリック] {0} 棚に配置 ({1}/{2})  /  [G] 置く,[鼠标左键] 放入 {0} 货架 ({1}/{2})  /  [G] 放下,[鼠標左鍵] 放入 {0} 貨架 ({1}/{2})  /  [G] 放下
+prompt_drop_throw,[마우스 좌클릭] 던지기  /  [G] 내려놓기,[Left Click] Throw  /  [G] Drop,[左クリック] 投げる  /  [G] 置く,[鼠标左键] 投掷  /  [G] 放下,[鼠標左鍵] 投擲  /  [G] 放下
+prompt_invalid_shelf,[{0}] 전용 진열대입니다! (진열 불가),This shelf is exclusively for [{0}]!,[{0}] Dedicated Shelf!,这是 [{0}] 专用货架！ (无法放置),[{0}] 專用貨架！ (無法放置)
+Apple,사과,Apple,リンゴ,苹果,蘋果
+Banana,바나나,Banana,バナナ,香蕉,香蕉
+Cola,콜라,Cola,コーラ,可乐,可樂
+Milk,우유,Milk,牛乳,牛奶,牛奶
+Bread,식빵,Bread,パン,面包,麵包
+Bottle,생수병,Water Bottle,ボトル,水瓶,水瓶
+Box,종이 상자,Box,ボックス,纸箱,紙箱
+item_Milk_White,흰 우유,Milk,牛乳,纯牛奶,純牛奶
+item_Milk_Strawberry,딸기 우유,Strawberry Milk,イチゴミルク,草莓牛奶,草莓牛奶
+item_Milk_Banana,바나나 우유,Banana Milk,バナナミルク,香蕉牛奶,香蕉牛奶
+item_Milk_Chocolate,초코 우유,Chocolate Milk,チョコミルク,巧克力牛奶,巧克力牛奶
+item_Milk_Melon,메론 우유,Melon Milk,メロンミルク,哈密瓜牛奶,哈密瓜牛奶
+item_Cola_Red,오리지널 콜라,Original Cola,オリジナルコーラ,原味可乐,原味可樂
+item_Cola_Zero,제로 콜라,Zero Cola,ゼロコーラ,零度可乐,零度可樂
+item_Cola_Lime,라임 콜라,Lime Cola,ライムコーラ,青柠可乐,青檸可樂
+item_Cola_Cherry,체리 콜라,Cherry Cola,チェリーコーラ,樱桃可乐,櫻桃可樂
+item_Bottle_Blue,플레인 생수,Plain Water,ミネラルウォーター,纯净水,純淨水
+item_Bottle_Sparkling,탄산수,Sparkling Water,炭酸水,气泡水,氣泡水
+item_Bottle_Lemon,레몬 에이드,Lemonade,レモネード,柠檬水,檸檬水
+item_Coffee_Americano,아메리카노,Americano,アメリカーノ,美式咖啡,美式咖啡
+item_Coffee_Latte,카페 라떼,Cafe Latte,カフェラテ,拿铁咖啡,拿鐵咖啡
+item_Coffee_Matcha,말차 라떼,Matcha Latte,抹茶ラテ,抹茶拿铁,抹茶拿鐵
+item_Bread_White,우유 식빵,White Bread,食パン,白面包,白麵包
+item_Bread_Rye,호밀 식빵,Rye Bread,ライ麦パン,黑麦面包,黑麥麵包
+item_Bread_Butter,버터 식빵,Butter Bread,バターパン,黄油面包,黃油麵包
+item_Donut_Glazed,글레이즈드 도넛,Glazed Donut,グレイズドドーナツ,糖霜甜甜圈,糖霜甜甜圈
+item_Donut_Choco,초코 링 도넛,Choco Donut,チョコリングドーナツ,巧克力甜甜圈,巧克力甜甜圈
+item_Donut_Pink,딸기 링 도넛,Strawberry Donut,ストロベリードーナツ,草莓甜甜圈,草莓甜甜圈
+item_Donut_Matcha,녹차 링 도넛,Matcha Donut,抹茶ドーナツ,抹茶甜甜圈,抹茶甜甜圈
+item_Burger_Classic,클래식 버거,Classic Burger,クラシックバーガー,经典汉堡,經典漢堡
+item_Burger_Cheese,치즈 버거,Cheeseburger,チーズバーガー,芝士汉堡,芝士漢堡
+item_Burger_Spicy,스파이시 버거,Spicy Burger,スパイシーバーガー,香辣汉堡,香辣漢堡
+item_Cake_Strawberry,딸기 케이크,Strawberry Cake,イチゴケーキ,草莓蛋糕,草莓蛋糕
+item_Cake_Choco,초코 케이크,Choco Cake,チョコケーキ,巧克力蛋糕,巧克力蛋糕
+item_Cupcake_Vanilla,바닐라 컵케이크,Vanilla Cupcake,バニラカップケーキ,香草杯子蛋糕,香草杯子蛋糕
+item_Cupcake_Pink,딸기 컵케이크,Strawberry Cupcake,ストロベリーカップケーキ,草莓杯子蛋糕,草莓杯子蛋糕
+item_Cookie_ChocoChip,초코칩 쿠키,Choco Chip Cookie,チョコチップクッキー,巧克力曲奇,巧克力曲奇
+item_Cookie_Oatmeal,오트밀 쿠키,Oatmeal Cookie,オートミールクッキー,燕麦曲奇,燕麥曲奇
+item_Sandwich_Ham,햄 샌드위치,Ham Sandwich,ハムサンド,火腿三明治,火腿三明治
+item_Sandwich_Egg,에그 샌드위치,Egg Sandwich,タマゴサンド,鸡蛋三明治,雞蛋三明治
+item_Pie_Apple,애플 파이,Apple Pie,アップルパイ,苹果派,蘋果派
+item_Pie_Berry,블루베리 파이,Blueberry Pie,ブルーベリーパイ,蓝莓派,藍莓派
+item_Choco_Dark,다크 초콜릿,Dark Chocolate,ダークチョコレート,黑巧克力,黑巧克力
+item_Choco_Milk,밀크 초콜릿,Milk Chocolate,ミルクチョコレート,牛奶巧克力,牛奶巧克力
+item_Choco_White,화이트 초콜릿,White Chocolate,ホワイトチョコレート,白巧克力,白巧克力
+item_Cheese_Cheddar,체다 치즈,Cheddar Cheese,チェダーチーズ,切达芝士,切達芝士
+item_Cheese_Swiss,스위스 치즈,Swiss Cheese,スイスチーズ,瑞士芝士,瑞士芝士
+item_Cheese_Mozzarella,모짜렐라 치즈,Mozzarella Cheese,モッツァレラチーズ,马苏里拉芝士,馬蘇里拉芝士
+item_Pizza_Pepperoni,페퍼로니 피자,Pepperoni Pizza,ペパロニピザ,腊肠披萨,臘腸披薩
+item_Pizza_Combo,콤비네이션 피자,Combination Pizza,コンビネーションピザ,什锦披萨,什錦披薩
+item_Ketchup_Red,토마토 케첩,Tomato Ketchup,トマトケチャップ,番茄酱,番茄醬
+item_Mustard_Yellow,허니 머스타드,Honey Mustard,ハニーマスタード,蜂蜜芥末酱,蜂蜜芥末醬
+item_Sausage_Pork,훈제 소세지,Smoked Sausage,スモークソーセージ,熏香肠,燻香腸
+item_Sausage_Spicy,매콤 소세지,Spicy Sausage,スパイシーソーセージ,香辣香肠,香辣漢腸
+item_Steak_Ribeye,꽃등심 스테이크,Ribeye Steak,リブロースステーキ,肉眼牛排,肉眼牛排
+item_Steak_Sirloin,안심 스테이크,Sirloin Steak,サーロインステーキ,西冷牛排,西冷牛排
+item_Candy_Red,딸기 막대사탕,Strawberry Lollipop,イチゴキャンディ,草莓棒棒糖,草莓棒棒糖
+item_Candy_Blue,소다 막대사탕,Soda Lollipop,ソーダキャンディ,苏打棒棒糖,蘇打棒棒糖
+item_Candy_Yellow,레몬 막대사탕,Lemon Lollipop,レモンキャンディ,柠檬棒棒糖,檸檬棒棒糖
+item_Candy_Green,멜론 막대사탕,Melon Lollipop,メロンキャンディ,哈密瓜棒棒糖,哈密瓜棒棒糖
+item_Yogurt_Plain,플레인 요거트,Plain Yogurt,プレーンヨーグルト,原味酸奶,原味酸奶
+item_Yogurt_Berry,블루베리 요거트,Blueberry Yogurt,ブルーベリーヨーグルト,蓝莓酸奶,藍莓酸奶
+item_Yogurt_Peach,복숭아 요거트,Peach Yogurt,ピーチヨーグルト,黄桃酸奶,黃桃酸奶
+item_Apple_Red,부사 빨간 사과,Red Apple,赤リンゴ,红苹果,紅蘋果
+item_Apple_Green,아오리 청사과,Green Apple,青リンゴ,青苹果,青蘋果
+item_Apple_Gold,황금 사과,Golden Apple,金リンゴ,黄金苹果,黃金蘋果
+item_Banana_Yellow,스위트 바나나,Sweet Banana,バナナ,香蕉,香蕉
+item_Banana_Green,그린 바나나,Green Banana,グリーンバナナ,青香蕉,青香蕉
+item_Orange_Juicy,제주 감귤,Jeju Tangerine,済州みかん,济州柑橘,濟州柑橘
+item_Orange_Blood,자몽 오렌지,Blood Orange,ブラッドオレンジ,血橙,血橙
+item_Watermelon_Green,고창 수박,Watermelon,スイカ,西瓜,西瓜
+item_Watermelon_Yellow,애플 수박,Yellow Watermelon,黄色スイカ,黄肉西瓜,黃肉西瓜
+item_Carrot_Orange,신선 당근,Carrot,ニンジン,胡萝卜,胡蘿蔔
+item_Carrot_Purple,자색 당근,Purple Carrot,紫ニンジン,紫胡萝卜,紫胡蘿蔔
+item_Potato_Brown,강원도 감자,Potato,ジャガイモ,土豆,馬鈴薯
+item_Potato_Sweet,꿀 고구마,Sweet Potato,サツマイモ,红薯,紅薯
+item_Tomato_Red,완숙 토마토,Red Tomato,トマト,番茄,番茄
+item_Tomato_Yellow,방울 토마토,Cherry Tomato,ミニトマト,圣女果,聖女果
+item_Pear_Green,서양배,Green Pear,洋梨,青梨,青梨
+item_Pear_Gold,신고배,Asian Pear,和梨,水梨,水梨
+cat_Beverage,음료,Beverage,飲料,饮料,飲料
+cat_Bakery,베이커리,Bakery,ベーカリー,烘焙,烘焙
+cat_Snack,스낵 코너,Snacks,ス낵,零食区,零食區
+cat_Dairy,유제품,Dairy,乳製品,乳制品,乳製品
+cat_FastFood,패스트푸드,Fast Food,ファストフード,快餐,快餐
+cat_Sauce,소스 & 조미료,Sauces & Condiments,調味料,调味品,調味品
+cat_Meat,정육 코너,Meat,精肉,肉类区,肉類區
+cat_Candy,사탕 & 디저트,Candy & Sweets,キャンディ,糖果甜品,糖果甜品
+cat_Produce,신선 식품,Fresh Produce,生鮮食品,生鲜区,生鮮區
+cat_Fruit,과일,Fruits,果物,水果,水果
+cat_Vegetable,채소,Vegetables,野菜,蔬菜,蔬菜
+cat_Box,보관 상자,Storage Boxes,保管ボックス,收纳箱,收納箱
+cat_General,일반 진열대,General Display,一般ディスプレイ,通用货架,通用貨架
+Beverage,음료,Beverage,飲料,饮料,飲料
+Bakery,베이커리,Bakery,ベーカリー,烘焙,烘焙
+Snack,스낵,Snacks,스낵,零食,零食
+Dairy,유제품,Dairy,乳製品,乳制品,乳製品
+FastFood,패스트푸드,Fast Food,ファストフード,快餐,快餐
+Sauce,소스,Sauces,調味料,调料,調料
+Meat,정육,Meat,精肉,肉类,肉類
+Candy,사탕,Candy,キャンディ,糖果,糖果
+Produce,신선식품,Produce,生鮮食品,生鲜,生鮮
+Fruit,과일,Fruits,果物,水果,水果
+Vegetable,채소,Vegetables,野菜,蔬菜,蔬菜
+Box,상자,Box,ボックス,纸箱,紙箱
+General,일반,General,一般,通用,通用
+

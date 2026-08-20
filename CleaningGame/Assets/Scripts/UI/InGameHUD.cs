@@ -13,6 +13,7 @@ namespace CleanMarket.UI
         [SerializeField] private Image crosshairImage;
         [SerializeField] private GameObject promptContainerPanel;
         [SerializeField] private TextMeshProUGUI promptText;
+        [SerializeField] private TextMeshProUGUI heldItemText;
 
         [Header("Progress & Point HUD UI")]
         [SerializeField] private GameObject progressPanelObj;
@@ -210,7 +211,30 @@ namespace CleanMarket.UI
 
             if (promptContainerPanel != null) promptContainerPanel.SetActive(true);
 
-            if (promptText != null) promptText.text = message;
+            if (promptText != null)
+            {
+                promptText.text = message;
+
+                // Dynamically resize background panel according to text length
+                if (promptContainerPanel != null)
+                {
+                    RectTransform panelRect = promptContainerPanel.GetComponent<RectTransform>();
+                    if (panelRect != null)
+                    {
+                        float preferredW = promptText.preferredWidth;
+                        float preferredH = promptText.preferredHeight;
+
+                        float minWidth = 140f;
+                        float paddingX = 44f; // 22px left + 22px right padding
+                        float paddingY = 20f; // 10px top + 10px bottom padding
+
+                        float targetW = Mathf.Max(minWidth, preferredW + paddingX);
+                        float targetH = Mathf.Max(44f, preferredH + paddingY);
+
+                        panelRect.sizeDelta = new Vector2(targetW, targetH);
+                    }
+                }
+            }
 
             // Crosshair feedback
             if (isHoveringItem)
@@ -235,6 +259,27 @@ namespace CleanMarket.UI
         public void SetHUDVisible(bool isVisible)
         {
             if (hudCanvasObj != null) hudCanvasObj.SetActive(isVisible);
+        }
+
+        public void SetHeldItemText(string itemName, int currentStack = 1, int maxCapacity = 1)
+        {
+            if (heldItemText == null) return;
+
+            if (string.IsNullOrEmpty(itemName) || currentStack <= 0)
+            {
+                heldItemText.text = "";
+            }
+            else
+            {
+                if (maxCapacity > 1)
+                {
+                    heldItemText.text = $"{itemName} [{currentStack}/{maxCapacity}]";
+                }
+                else
+                {
+                    heldItemText.text = itemName;
+                }
+            }
         }
 
         private void AutoAssembleHUD()
@@ -456,6 +501,27 @@ namespace CleanMarket.UI
             pointBannerText.raycastTarget = false;
 
             pointBannerObj.SetActive(false);
+
+            // 6. Separate Held Item Display Text (Bottom-Right Corner, NO Background!)
+            GameObject heldItemObj = new GameObject("HeldItemText");
+            heldItemObj.transform.SetParent(hudCanvasObj.transform, false);
+            RectTransform heldRect = heldItemObj.AddComponent<RectTransform>();
+            heldRect.anchorMin = new Vector2(1.0f, 0.0f);
+            heldRect.anchorMax = new Vector2(1.0f, 0.0f);
+            heldRect.pivot = new Vector2(1.0f, 0.0f);
+            heldRect.anchoredPosition = new Vector2(-40f, 35f);
+            heldRect.sizeDelta = new Vector2(500f, 80f);
+
+            heldItemText = heldItemObj.AddComponent<TextMeshProUGUI>();
+            heldItemText.ApplyNotoSansFont();
+            heldItemText.fontSize = 24;
+            heldItemText.alignment = TextAlignmentOptions.BottomRight;
+            heldItemText.color = new Color(1.0f, 0.96f, 0.88f, 1.0f); // Bright clean soft cream white
+            heldItemText.fontStyle = FontStyles.Bold;
+            heldItemText.outlineWidth = 0.25f;
+            heldItemText.outlineColor = new Color(0.12f, 0.10f, 0.18f, 0.9f); // Subtle drop shadow outline for crisp readability without background!
+            heldItemText.text = "";
+            heldItemText.raycastTarget = false;
         }
 
         private Sprite GetOrCreateCircleSprite()

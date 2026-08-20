@@ -1,4 +1,5 @@
 using UnityEngine;
+using CleanMarket.UI;
 
 namespace CleanMarket.Items
 {
@@ -10,6 +11,26 @@ namespace CleanMarket.Items
 
         private GameObject tagBackingCard;
         private GameObject sampleModelObj;
+        private TMPro.TextMeshPro tagTmpText;
+
+        private void OnEnable()
+        {
+            CleanMarket.UI.LocalizationManager.OnLanguageChanged += RefreshText;
+        }
+
+        private void OnDisable()
+        {
+            CleanMarket.UI.LocalizationManager.OnLanguageChanged -= RefreshText;
+        }
+
+        public void RefreshText()
+        {
+            if (tagTmpText != null)
+            {
+                string locName = CleanMarket.UI.LocalizationManager.GetLocalizedItemName(targetItemKey, itemDisplayName);
+                tagTmpText.text = locName;
+            }
+        }
 
         public void SetupIndicator(string itemKey, string displayName, Transform tierTransform, GameObject sourcePrefab = null)
         {
@@ -50,6 +71,20 @@ namespace CleanMarket.Items
             // Remove collider from backing card
             Collider cardCol = tagBackingCard.GetComponent<Collider>();
             if (cardCol != null) SafeDestroy(cardCol);
+
+            // 3D Text Label for localized item name
+            GameObject textObj = new GameObject("TagText");
+            textObj.transform.SetParent(tagBackingCard.transform, false);
+            textObj.transform.localPosition = new Vector3(0f, 0.42f, -0.6f);
+            textObj.transform.localRotation = Quaternion.identity;
+            textObj.transform.localScale = new Vector3(0.12f, 0.12f, 0.12f);
+
+            tagTmpText = textObj.AddComponent<TMPro.TextMeshPro>();
+            tagTmpText.ApplyNotoSansFont();
+            tagTmpText.fontSize = 4f;
+            tagTmpText.alignment = TMPro.TextAlignmentOptions.Center;
+            tagTmpText.color = new Color(0.12f, 0.12f, 0.22f);
+            RefreshText();
 
             // Try dynamic asset load if sourcePrefab is null
             if (sourcePrefab == null && !string.IsNullOrEmpty(targetItemKey))

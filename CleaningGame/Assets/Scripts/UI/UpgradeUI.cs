@@ -254,7 +254,7 @@ namespace CleanMarket.UI
                 }
                 else
                 {
-                    float nextRad = (magnetLv + 1 == 1 ? 2.0f : (magnetLv + 1 == 2 ? 3.5f : (magnetLv + 1 == 3 ? 5.0f : 7.0f)));
+                    float nextRad = (magnetLv + 1) * 0.3f;
                     magnetStatusText.text = LocalizationManager.GetText("upgrade_magnet_status", currentRad > 0 ? $"{currentRad:F1}m" : "OFF", $"{nextRad:F1}m");
                 }
             }
@@ -354,8 +354,12 @@ namespace CleanMarket.UI
         {
             if (menuRootPanel != null) return;
 
-            // 1. Create Overlay Canvas
+            UIFontHelper.EnsureEventSystemExists();
+
+            // 1. Create Overlay Canvas parented under this DontDestroyOnLoad object
             menuRootPanel = new GameObject("UpgradeUICanvas");
+            menuRootPanel.transform.SetParent(this.transform, false);
+
             Canvas canvas = menuRootPanel.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 95;

@@ -18,6 +18,8 @@ namespace CleanMarket.Player
         private StorageShelfTier targetTier;
         private CashierCounter targetCashier;
 
+        public static PlayerInteractor Instance { get; private set; }
+
         // Multi-Item LIFO Stack
         private Stack<CleanableItem> itemStack = new Stack<CleanableItem>();
 
@@ -26,21 +28,43 @@ namespace CleanMarket.Player
 
         private void Awake()
         {
-            mainCamera = GetComponentInChildren<Camera>();
-            if (mainCamera == null) mainCamera = Camera.main;
+            Instance = this;
+            EnsureCameraAndHoldPosition();
+        }
 
-            if (holdPosition == null && mainCamera != null)
+        private void EnsureCameraAndHoldPosition()
+        {
+            if (mainCamera == null || mainCamera.gameObject == null)
             {
-                GameObject holdObj = new GameObject("HoldPosition");
-                holdObj.transform.SetParent(mainCamera.transform);
-                holdObj.transform.localPosition = new Vector3(0.4f, -0.3f, 1.2f); // Held in front right
-                holdObj.transform.localRotation = Quaternion.identity;
-                holdPosition = holdObj.transform;
+                mainCamera = GetComponentInChildren<Camera>();
+                if (mainCamera == null) mainCamera = Camera.main;
+            }
+
+            if (mainCamera != null)
+            {
+                if (holdPosition == null || holdPosition.gameObject == null || holdPosition.parent != mainCamera.transform)
+                {
+                    Transform existingHold = mainCamera.transform.Find("HoldPosition");
+                    if (existingHold != null)
+                    {
+                        holdPosition = existingHold;
+                    }
+                    else
+                    {
+                        GameObject holdObj = new GameObject("HoldPosition");
+                        holdObj.transform.SetParent(mainCamera.transform, false);
+                        holdObj.transform.localPosition = new Vector3(0.4f, -0.3f, 1.2f); // Held in front right
+                        holdObj.transform.localRotation = Quaternion.identity;
+                        holdPosition = holdObj.transform;
+                    }
+                }
             }
         }
 
         private void Update()
         {
+            EnsureCameraAndHoldPosition();
+
             if (PlayerController.Instance != null && PlayerController.Instance.IsInputLocked)
             {
                 ClearTarget();
@@ -56,6 +80,19 @@ namespace CleanMarket.Player
 
             CleanableItem topItem = CurrentHeldItem;
             int maxCapacity = PlayerUpgradeManager.Instance != null ? PlayerUpgradeManager.Instance.MaxCarryCapacity : 1;
+
+            // Update bottom-right held item UI
+            if (InGameHUD.Instance != null)
+            {
+                if (topItem != null)
+                {
+                    InGameHUD.Instance.SetHeldItemText(topItem.ItemName, itemStack.Count, maxCapacity);
+                }
+                else
+                {
+                    InGameHUD.Instance.SetHeldItemText(null);
+                }
+            }
 
             if (topItem == null)
             {
@@ -98,12 +135,13 @@ namespace CleanMarket.Player
                         PickUpItem(targetItem);
                         return;
                     }
-                    else
-                    {
-                        // Drop top item
-                        DropItem(Vector3.zero);
-                        return;
-                    }
+                }
+
+                // Handle G Key interaction for dropping held item
+                if (Input.GetKeyDown(KeyCode.G))
+                {
+                    DropItem(Vector3.zero);
+                    return;
                 }
 
                 if (targetTier != null)
@@ -114,8 +152,7 @@ namespace CleanMarket.Player
                     {
                         if (InGameHUD.Instance != null)
                         {
-                            string stackTag = maxCapacity > 1 ? $" [{itemStack.Count}/{maxCapacity}]" : "";
-                            InGameHUD.Instance.SetPrompt(LocalizationManager.GetText("prompt_place_shelf", targetTier.AllowedItemName, targetTier.OccupiedCount, targetTier.TotalSlots, topItem.ItemName, stackTag), true);
+                            InGameHUD.Instance.SetPrompt(LocalizationManager.GetText("prompt_place_shelf", targetTier.AllowedItemName, targetTier.OccupiedCount, targetTier.TotalSlots), true);
                         }
 
                         if (Input.GetMouseButtonDown(0))
@@ -147,14 +184,18 @@ namespace CleanMarket.Player
                         {
                             InGameHUD.Instance.SetPrompt(LocalizationManager.GetText("prompt_invalid_shelf", targetTier.AllowedItemName), false);
                         }
+                        if (Input.GetMouseButtonDown(0))
+                        {
+                            CleanMarket.Audio.AudioManager.EnsureInstanceExists();
+                            CleanMarket.Audio.AudioManager.Instance?.PlayItemFail();
+                        }
                     }
                 }
                 else
                 {
                     if (targetCashier == null && targetItem == null && InGameHUD.Instance != null)
                     {
-                        string stackTag = maxCapacity > 1 ? $" [{itemStack.Count}/{maxCapacity}]" : "";
-                        InGameHUD.Instance.SetPrompt(LocalizationManager.GetText("prompt_drop_throw", topItem.ItemName, stackTag), true);
+                        InGameHUD.Instance.SetPrompt(LocalizationManager.GetText("prompt_drop_throw"), true);
                     }
 
                     if (Input.GetMouseButtonDown(0))
@@ -169,8 +210,12 @@ namespace CleanMarket.Player
 
         private void CheckForInteractables()
         {
+            EnsureCameraAndHoldPosition();
+            if (mainCamera == null) return;
+
             Ray ray = new Ray(mainCamera.transform.position, mainCamera.transform.forward);
-            if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, interactLayer, QueryTriggerInteraction.Ignore))
+            LayerMask mask = interactLayer & ~(1 << 8); // Ignore Player layer (Layer 8)
+            if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, mask, QueryTriggerInteraction.Ignore))
             {
                 // Check Cashier Counter first
                 CashierCounter cashier = hit.collider.GetComponentInParent<CashierCounter>();
@@ -184,7 +229,7 @@ namespace CleanMarket.Player
 
                     if (InGameHUD.Instance != null)
                     {
-                        InGameHUD.Instance.SetPrompt(LocalizationManager.GetText("cashier_prompt", cashier.CounterName), true);
+                        InGameHUD.Instance.SetPrompt(LocalizationManager.GetText("cashier_prompt"), true);
                     }
                     return;
                 }
@@ -217,8 +262,12 @@ namespace CleanMarket.Player
 
         private void CheckForInteractablesOrShelf()
         {
+            EnsureCameraAndHoldPosition();
+            if (mainCamera == null) return;
+
             Ray ray = new Ray(mainCamera.transform.position, mainCamera.transform.forward);
-            if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, interactLayer, QueryTriggerInteraction.Ignore))
+            LayerMask mask = interactLayer & ~(1 << 8); // Ignore Player layer (Layer 8)
+            if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, mask, QueryTriggerInteraction.Ignore))
             {
                 // 1. Check Cashier Counter
                 CashierCounter cashier = hit.collider.GetComponentInParent<CashierCounter>();
@@ -232,7 +281,7 @@ namespace CleanMarket.Player
 
                     if (InGameHUD.Instance != null)
                     {
-                        InGameHUD.Instance.SetPrompt(LocalizationManager.GetText("cashier_prompt", cashier.CounterName), true);
+                        InGameHUD.Instance.SetPrompt(LocalizationManager.GetText("cashier_prompt"), true);
                     }
                     return;
                 }
@@ -277,8 +326,12 @@ namespace CleanMarket.Player
 
         private void CheckForTierPlacement()
         {
+            EnsureCameraAndHoldPosition();
+            if (mainCamera == null) return;
+
             Ray ray = new Ray(mainCamera.transform.position, mainCamera.transform.forward);
-            if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, interactLayer, QueryTriggerInteraction.Ignore))
+            LayerMask mask = interactLayer & ~(1 << 8); // Ignore Player layer (Layer 8)
+            if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, mask, QueryTriggerInteraction.Ignore))
             {
                 StorageShelfTier tier = hit.collider.GetComponentInParent<StorageShelfTier>();
                 CleanableItem topItem = CurrentHeldItem;
@@ -337,6 +390,9 @@ namespace CleanMarket.Player
             item.gameObject.SetActive(true);
             item.PickUp(holdPosition);
 
+            CleanMarket.Audio.AudioManager.EnsureInstanceExists();
+            CleanMarket.Audio.AudioManager.Instance?.PlayGrabItem();
+
             ClearTarget();
 
             // Trigger X-Ray Wall-Piercing Highlight on destination shelf tiers across supermarket
@@ -349,25 +405,7 @@ namespace CleanMarket.Player
 
             CleanableItem droppedItem = itemStack.Pop();
             droppedItem.gameObject.SetActive(true);
-
-            float magnetRadius = PlayerUpgradeManager.Instance != null ? PlayerUpgradeManager.Instance.MagnetRadius : 0.0f;
-            bool suckedIntoShelf = false;
-
-            // 🧲 Shelf Magnet Attraction Feature: Thrown/Dropped item near matching shelf tier gets sucked into slot!
-            if (throwVec != Vector3.zero && magnetRadius > 0f)
-            {
-                StorageShelfTier nearestTier = FindNearestMatchingShelfTier(droppedItem, magnetRadius);
-                if (nearestTier != null && nearestTier.TryPlaceItem(droppedItem))
-                {
-                    suckedIntoShelf = true;
-                    Debug.Log($"🧲 Magnet Sucked item {droppedItem.ItemName} into shelf {nearestTier.AllowedItemName}!");
-                }
-            }
-
-            if (!suckedIntoShelf)
-            {
-                droppedItem.Drop(throwVec);
-            }
+            droppedItem.Drop(throwVec);
 
             ClearTarget();
 
@@ -384,31 +422,6 @@ namespace CleanMarket.Player
                 StorageShelfTier.SetGlobalXRayHighlight(null, false);
                 if (InGameHUD.Instance != null) InGameHUD.Instance.HidePrompt();
             }
-        }
-
-        private StorageShelfTier FindNearestMatchingShelfTier(CleanableItem item, float radius)
-        {
-            if (item == null || radius <= 0f) return null;
-
-            StorageShelfTier[] allTiers = Object.FindObjectsByType<StorageShelfTier>(FindObjectsSortMode.None);
-            StorageShelfTier bestTier = null;
-            float minDistance = float.MaxValue;
-
-            Vector3 origin = transform.position;
-
-            foreach (var tier in allTiers)
-            {
-                if (tier == null || !tier.HasAvailableSlot() || !tier.IsItemAllowed(item)) continue;
-
-                float dist = Vector3.Distance(origin, tier.transform.position);
-                if (dist <= radius && dist < minDistance)
-                {
-                    minDistance = dist;
-                    bestTier = tier;
-                }
-            }
-
-            return bestTier;
         }
     }
 }

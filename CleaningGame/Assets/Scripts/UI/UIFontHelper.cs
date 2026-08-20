@@ -23,11 +23,32 @@ namespace CleanMarket.UI
             }
         }
 
-        public static void ApplyNotoSansFont(this TextMeshProUGUI tmpText)
+        public static void ApplyNotoSansFont(this TMP_Text tmpText)
         {
             if (tmpText != null && NotoSansFont != null)
             {
                 tmpText.font = NotoSansFont;
+            }
+        }
+
+        public static void EnsureEventSystemExists()
+        {
+            UnityEngine.EventSystems.EventSystem currentES = UnityEngine.EventSystems.EventSystem.current;
+            if (currentES == null)
+            {
+                currentES = Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>();
+            }
+
+            if (currentES == null)
+            {
+                GameObject esObj = new GameObject("EventSystem");
+                currentES = esObj.AddComponent<UnityEngine.EventSystems.EventSystem>();
+                esObj.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+            }
+
+            if (currentES != null && currentES.gameObject != null)
+            {
+                Object.DontDestroyOnLoad(currentES.gameObject);
             }
         }
     }

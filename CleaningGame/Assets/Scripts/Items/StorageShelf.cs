@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using CleanMarket.UI;
 
 namespace CleanMarket.Items
 {
@@ -15,15 +16,41 @@ namespace CleanMarket.Items
         [SerializeField] private Color highlightValidColor = new Color(0.66f, 0.9f, 0.81f, 1.0f); // Mint Green (Valid)
         [SerializeField] private Color highlightInvalidColor = new Color(0.98f, 0.65f, 0.65f, 1.0f); // Soft Coral Red (Invalid)
 
+        [Header("Category Banner Setup")]
+        [SerializeField] private bool showCategoryBanner = true;
+
         private MeshRenderer meshRenderer;
         private Material shelfMaterial;
         private Color normalColor = Color.white;
+        private TMPro.TextMeshPro bannerTmpText;
+        private TMPro.TextMeshPro backBannerTmpText;
 
         // Tracks items placed in each slot index
         private Dictionary<int, CleanableItem> occupiedSlots = new Dictionary<int, CleanableItem>();
 
         public string ShelfName => shelfName;
         public string AllowedCategory => allowedCategory;
+        public string LocalizedAllowedCategory
+        {
+            get
+            {
+                if (LocalizationManager.Instance != null)
+                {
+                    return LocalizationManager.GetLocalizedCategory(allowedCategory, allowedCategory);
+                }
+                return allowedCategory;
+            }
+        }
+
+        private void OnEnable()
+        {
+            LocalizationManager.OnLanguageChanged += RefreshCategoryBanner;
+        }
+
+        private void OnDisable()
+        {
+            LocalizationManager.OnLanguageChanged -= RefreshCategoryBanner;
+        }
 
         private void Awake()
         {
@@ -39,6 +66,89 @@ namespace CleanMarket.Items
             {
                 AutoGenerateSlots();
             }
+
+            if (showCategoryBanner)
+            {
+                CreateCategoryBanner();
+            }
+        }
+
+        public void RefreshCategoryBanner()
+        {
+            string locCategory = LocalizedAllowedCategory;
+            if (bannerTmpText != null)
+            {
+                bannerTmpText.text = locCategory;
+            }
+            if (backBannerTmpText != null)
+            {
+                backBannerTmpText.text = locCategory;
+            }
+        }
+
+        private void CreateCategoryBanner()
+        {
+            Transform existingBanner = transform.Find("CategoryBanner");
+            if (existingBanner != null)
+            {
+                bannerTmpText = existingBanner.Find("BannerPlate/BannerText")?.GetComponent<TMPro.TextMeshPro>();
+                backBannerTmpText = existingBanner.Find("BannerPlate/BannerText_Back")?.GetComponent<TMPro.TextMeshPro>();
+                RefreshCategoryBanner();
+                return;
+            }
+
+            GameObject bannerObj = new GameObject("CategoryBanner");
+            bannerObj.transform.SetParent(transform, false);
+            bannerObj.transform.localPosition = new Vector3(0f, 2.3f, 0f);
+            bannerObj.transform.localRotation = Quaternion.identity;
+
+            // Plate Card
+            GameObject cardObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cardObj.name = "BannerPlate";
+            cardObj.transform.SetParent(bannerObj.transform, false);
+            cardObj.transform.localPosition = Vector3.zero;
+            cardObj.transform.localScale = new Vector3(1.6f, 0.4f, 0.05f);
+
+            Collider col = cardObj.GetComponent<Collider>();
+            if (col != null) DestroyImmediate(col);
+
+            MeshRenderer rend = cardObj.GetComponent<MeshRenderer>();
+            if (rend != null)
+            {
+                Shader urpShader = Shader.Find("Universal Render Pipeline/Lit");
+                if (urpShader == null) urpShader = Shader.Find("Standard");
+                Material mat = new Material(urpShader);
+                mat.color = new Color(0.2f, 0.18f, 0.28f); // Soft dark navy/purple plate
+                rend.sharedMaterial = mat;
+            }
+
+            // Front Text
+            GameObject textObj = new GameObject("BannerText");
+            textObj.transform.SetParent(cardObj.transform, false);
+            textObj.transform.localPosition = new Vector3(0f, 0f, -0.55f);
+            textObj.transform.localRotation = Quaternion.identity;
+            textObj.transform.localScale = new Vector3(0.12f, 0.12f, 0.12f);
+
+            bannerTmpText = textObj.AddComponent<TMPro.TextMeshPro>();
+            bannerTmpText.ApplyNotoSansFont();
+            bannerTmpText.fontSize = 4f;
+            bannerTmpText.alignment = TMPro.TextAlignmentOptions.Center;
+            bannerTmpText.color = new Color(1.0f, 0.95f, 0.85f); // Soft warm white/yellow
+
+            // Back Text (so players can read from either side)
+            GameObject backTextObj = new GameObject("BannerText_Back");
+            backTextObj.transform.SetParent(cardObj.transform, false);
+            backTextObj.transform.localPosition = new Vector3(0f, 0f, 0.55f);
+            backTextObj.transform.localRotation = Quaternion.Euler(0, 180f, 0);
+            backTextObj.transform.localScale = new Vector3(0.12f, 0.12f, 0.12f);
+
+            backBannerTmpText = backTextObj.AddComponent<TMPro.TextMeshPro>();
+            backBannerTmpText.ApplyNotoSansFont();
+            backBannerTmpText.fontSize = 4f;
+            backBannerTmpText.alignment = TMPro.TextAlignmentOptions.Center;
+            backBannerTmpText.color = new Color(1.0f, 0.95f, 0.85f);
+
+            RefreshCategoryBanner();
         }
 
         public bool IsItemAllowed(CleanableItem item)

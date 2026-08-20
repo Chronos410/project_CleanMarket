@@ -205,6 +205,34 @@ namespace CleanMarket.UI
             return key;
         }
 
+        public static string GetLocalizedItemName(string itemKey, string defaultName = "")
+        {
+            if (string.IsNullOrEmpty(itemKey)) return defaultName;
+
+            string keyWithPrefix = "item_" + itemKey;
+            string locText = GetText(keyWithPrefix);
+            if (locText != keyWithPrefix) return locText;
+
+            locText = GetText(itemKey);
+            if (locText != itemKey) return locText;
+
+            return string.IsNullOrEmpty(defaultName) ? itemKey : defaultName;
+        }
+
+        public static string GetLocalizedCategory(string categoryKey, string defaultCategory = "")
+        {
+            if (string.IsNullOrEmpty(categoryKey)) return defaultCategory;
+
+            string keyWithPrefix = "cat_" + categoryKey;
+            string locText = GetText(keyWithPrefix);
+            if (locText != keyWithPrefix) return locText;
+
+            locText = GetText(categoryKey);
+            if (locText != categoryKey) return locText;
+
+            return string.IsNullOrEmpty(defaultCategory) ? categoryKey : defaultCategory;
+        }
+
         public static void EnsureInstanceExists()
         {
             if (Instance == null)

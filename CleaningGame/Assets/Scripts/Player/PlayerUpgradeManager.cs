@@ -14,19 +14,29 @@ namespace CleanMarket.Player
         private const string PREF_THROW_POWER = "Upgrade_ThrowPower";
 
         // Level Definitions
-        [SerializeField] private int carryCapacityLevel = 1; // 1 to 5 (Max items: 1, 2, 3, 4, 5)
-        [SerializeField] private int magnetRadiusLevel = 0;  // 0 to 4 (Radius: 0m, 2.0m, 3.5m, 5.0m, 7.0m)
-        [SerializeField] private int throwPowerLevel = 1;   // 1 to 5 (Force: 5.0, 8.0, 12.0, 16.0, 20.0)
+        [SerializeField] private int carryCapacityLevel = 1; // 1 to 20 (Max items: 1 ~ 20)
+        [SerializeField] private int magnetRadiusLevel = 0;  // 0 to 10 (Radius: 0m ~ 3.0m)
+        [SerializeField] private int throwPowerLevel = 1;   // 1 to 5 (Force: 5.0 ~ 20.0)
 
         // Max Levels
-        public const int MAX_CARRY_LEVEL = 5;
-        public const int MAX_MAGNET_LEVEL = 4;
+        public const int MAX_CARRY_LEVEL = 20;
+        public const int MAX_MAGNET_LEVEL = 10;
         public const int MAX_THROW_LEVEL = 5;
 
-        // Upgrade Cost Arrays
-        public static readonly int[] CarryCapacityCosts = new int[] { 10, 25, 50, 100 }; // Costs to reach Lv 2, 3, 4, 5
-        public static readonly int[] MagnetRadiusCosts = new int[] { 15, 35, 70, 120 };  // Costs to reach Lv 1, 2, 3, 4
-        public static readonly int[] ThrowPowerCosts = new int[] { 10, 25, 50, 90 };    // Costs to reach Lv 2, 3, 4, 5
+        // Gradual Upgrade Cost Arrays (1 1 2 2 3 3 4 4 5 5...)
+        public static readonly int[] CarryCapacityCosts = GenerateGradualCosts(19); // Costs for Lv 2 ~ 20
+        public static readonly int[] MagnetRadiusCosts = GenerateGradualCosts(10);  // Costs for Lv 1 ~ 10
+        public static readonly int[] ThrowPowerCosts = GenerateGradualCosts(4);    // Costs for Lv 2 ~ 5
+
+        private static int[] GenerateGradualCosts(int count)
+        {
+            int[] costs = new int[count];
+            for (int i = 0; i < count; i++)
+            {
+                costs[i] = (i / 2) + 1;
+            }
+            return costs;
+        }
 
         // Stat Values
         public int CarryCapacityLevel => carryCapacityLevel;
@@ -34,7 +44,7 @@ namespace CleanMarket.Player
         public int ThrowPowerLevel => throwPowerLevel;
 
         public int MaxCarryCapacity => carryCapacityLevel; // Level = max items count
-        public float MagnetRadius => magnetRadiusLevel == 0 ? 0.0f : (magnetRadiusLevel == 1 ? 2.0f : (magnetRadiusLevel == 2 ? 3.5f : (magnetRadiusLevel == 3 ? 5.0f : 7.0f)));
+        public float MagnetRadius => magnetRadiusLevel * 0.3f;
         public float ThrowPower => throwPowerLevel == 1 ? 5.0f : (throwPowerLevel == 2 ? 8.0f : (throwPowerLevel == 3 ? 12.0f : (throwPowerLevel == 4 ? 16.0f : 20.0f)));
 
         private void Awake()
@@ -57,6 +67,20 @@ namespace CleanMarket.Player
             throwPowerLevel = Mathf.Clamp(PlayerPrefs.GetInt(PREF_THROW_POWER, 1), 1, MAX_THROW_LEVEL);
         }
 
+        public void LoadUpgradesData(int carryLv, int magnetLv, int throwLv)
+        {
+            carryCapacityLevel = Mathf.Clamp(carryLv, 1, MAX_CARRY_LEVEL);
+            magnetRadiusLevel = Mathf.Clamp(magnetLv, 0, MAX_MAGNET_LEVEL);
+            throwPowerLevel = Mathf.Clamp(throwLv, 1, MAX_THROW_LEVEL);
+
+            PlayerPrefs.SetInt(PREF_CARRY_CAPACITY, carryCapacityLevel);
+            PlayerPrefs.SetInt(PREF_MAGNET_RADIUS, magnetRadiusLevel);
+            PlayerPrefs.SetInt(PREF_THROW_POWER, throwPowerLevel);
+            PlayerPrefs.Save();
+
+            OnUpgradesChanged?.Invoke();
+        }
+
         public bool TryUpgradeCarryCapacity()
         {
             if (carryCapacityLevel >= MAX_CARRY_LEVEL) return false;
@@ -67,6 +91,8 @@ namespace CleanMarket.Player
                 carryCapacityLevel++;
                 PlayerPrefs.SetInt(PREF_CARRY_CAPACITY, carryCapacityLevel);
                 PlayerPrefs.Save();
+                CleanMarket.Save.GameSaveManager.EnsureInstanceExists();
+                CleanMarket.Save.GameSaveManager.Instance?.SaveGame();
                 OnUpgradesChanged?.Invoke();
                 return true;
             }
@@ -83,6 +109,8 @@ namespace CleanMarket.Player
                 magnetRadiusLevel++;
                 PlayerPrefs.SetInt(PREF_MAGNET_RADIUS, magnetRadiusLevel);
                 PlayerPrefs.Save();
+                CleanMarket.Save.GameSaveManager.EnsureInstanceExists();
+                CleanMarket.Save.GameSaveManager.Instance?.SaveGame();
                 OnUpgradesChanged?.Invoke();
                 return true;
             }
@@ -99,10 +127,33 @@ namespace CleanMarket.Player
                 throwPowerLevel++;
                 PlayerPrefs.SetInt(PREF_THROW_POWER, throwPowerLevel);
                 PlayerPrefs.Save();
+                CleanMarket.Save.GameSaveManager.EnsureInstanceExists();
+                CleanMarket.Save.GameSaveManager.Instance?.SaveGame();
                 OnUpgradesChanged?.Invoke();
                 return true;
             }
             return false;
+        }
+
+        public static void ResetAllUpgradeData()
+        {
+            PlayerPrefs.DeleteKey(PREF_CARRY_CAPACITY);
+            PlayerPrefs.DeleteKey(PREF_MAGNET_RADIUS);
+            PlayerPrefs.DeleteKey(PREF_THROW_POWER);
+            PlayerPrefs.Save();
+
+            if (Instance != null)
+            {
+                Instance.carryCapacityLevel = 1;
+                Instance.magnetRadiusLevel = 0;
+                Instance.throwPowerLevel = 1;
+                OnUpgradesChanged?.Invoke();
+            }
+        }
+
+        public void ResetUpgrades()
+        {
+            ResetAllUpgradeData();
         }
 
         public static void EnsureInstanceExists()

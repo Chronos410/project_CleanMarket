@@ -6,6 +6,9 @@ namespace CleanMarket.Items
     [RequireComponent(typeof(BoxCollider))]
     public class ItemScatterSpawner : MonoBehaviour
     {
+        public static ItemScatterSpawner Instance { get; private set; }
+        private Dictionary<string, GameObject> prefabLookupMap = new Dictionary<string, GameObject>(System.StringComparer.OrdinalIgnoreCase);
+
         [Header("Spawn Zone (BoxCollider)")]
         [Tooltip("Primary BoxCollider for visual spawn zone editing in Scene View")]
         [SerializeField] private BoxCollider primarySpawnZone;
@@ -35,7 +38,9 @@ namespace CleanMarket.Items
 
         private void Awake()
         {
+            Instance = this;
             SetupDefaultBoxCollider();
+            BuildPrefabLookupMap();
         }
 
         private void SetupDefaultBoxCollider()
@@ -88,11 +93,53 @@ namespace CleanMarket.Items
             return activeList;
         }
 
+        public void BuildPrefabLookupMap()
+        {
+            prefabLookupMap.Clear();
+            if (itemPrefabs != null)
+            {
+                foreach (var prefab in itemPrefabs)
+                {
+                    if (prefab == null) continue;
+                    CleanableItem itemComp = prefab.GetComponent<CleanableItem>();
+                    if (itemComp != null && !string.IsNullOrEmpty(itemComp.ItemKey))
+                    {
+                        prefabLookupMap[itemComp.ItemKey] = prefab;
+                    }
+                }
+            }
+        }
+
+        public GameObject GetItemPrefab(string itemKey)
+        {
+            if (string.IsNullOrEmpty(itemKey)) return null;
+            if (prefabLookupMap == null || prefabLookupMap.Count == 0) BuildPrefabLookupMap();
+
+            if (prefabLookupMap.TryGetValue(itemKey, out var prefab))
+            {
+                return prefab;
+            }
+            return null;
+        }
+
         private void Start()
         {
-            if (autoSpawnOnStart)
+            bool isContinueGame = CleanMarket.Save.GameSaveManager.ShouldAutoLoadOnSceneLoad && CleanMarket.Save.GameSaveManager.HasSaveFile;
+
+            if (isContinueGame)
             {
-                SpawnChaoticMess();
+                Debug.Log("⏩ [Continue Game] Skipping chaotic item spawner. Restoring exact saved world state...");
+                CleanMarket.Save.GameSaveManager.ShouldAutoLoadOnSceneLoad = false;
+                CleanMarket.Save.GameSaveManager.EnsureInstanceExists();
+                CleanMarket.Save.GameSaveManager.Instance?.LoadGame();
+            }
+            else
+            {
+                if (autoSpawnOnStart)
+                {
+                    Debug.Log("🎲 [New Game] Spawning chaotic item mess...");
+                    SpawnChaoticMess();
+                }
             }
         }
 
